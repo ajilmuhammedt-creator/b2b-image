@@ -186,36 +186,50 @@ export function Home() {
 
           <button
             type="button"
-            onClick={() => navigate('/studio/packaging')}
-            className="p-3.5 rounded-card border border-border bg-surface hover:border-border-strong hover:shadow-xs flex items-center gap-3.5 transition-all text-left cursor-pointer select-none group"
+            disabled
+            aria-disabled="true"
+            title="Packaging is currently unavailable"
+            className="p-3.5 rounded-card border border-border bg-surface/60 opacity-55 flex items-center gap-3.5 text-left cursor-not-allowed select-none"
           >
-            <div className="w-11 h-11 rounded-field bg-track text-ink flex items-center justify-center shrink-0 group-hover:bg-ink group-hover:text-white transition-colors">
+            <div className="w-11 h-11 rounded-field bg-track text-muted flex items-center justify-center shrink-0">
               <Box className="w-5 h-5" />
             </div>
-            <div className="flex flex-col gap-0.5 min-w-0">
-              <span className="text-sm font-bold text-ink leading-tight">
-                Packaging
-              </span>
+            <div className="flex flex-col gap-0.5 min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-bold text-muted leading-tight">
+                  Packaging
+                </span>
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-track text-muted">
+                  Locked
+                </span>
+              </div>
               <span className="text-xs text-muted leading-tight">
-                Box, carton, label
+                Unavailable
               </span>
             </div>
           </button>
 
           <button
             type="button"
-            onClick={() => navigate('/studio/flyers')}
-            className="p-3.5 rounded-card border border-border bg-surface hover:border-border-strong hover:shadow-xs flex items-center gap-3.5 transition-all text-left cursor-pointer select-none group"
+            disabled
+            aria-disabled="true"
+            title="Retail flyers are currently unavailable"
+            className="p-3.5 rounded-card border border-border bg-surface/60 opacity-55 flex items-center gap-3.5 text-left cursor-not-allowed select-none"
           >
-            <div className="w-11 h-11 rounded-field bg-track text-ink flex items-center justify-center shrink-0 group-hover:bg-ink group-hover:text-white transition-colors">
+            <div className="w-11 h-11 rounded-field bg-track text-muted flex items-center justify-center shrink-0">
               <FileText className="w-5 h-5" />
             </div>
-            <div className="flex flex-col gap-0.5 min-w-0">
-              <span className="text-sm font-bold text-ink leading-tight">
-                Retail flyer
-              </span>
+            <div className="flex flex-col gap-0.5 min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-bold text-muted leading-tight">
+                  Retail flyer
+                </span>
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-track text-muted">
+                  Locked
+                </span>
+              </div>
               <span className="text-xs text-muted leading-tight">
-                Supermarket promotions
+                Unavailable
               </span>
             </div>
           </button>

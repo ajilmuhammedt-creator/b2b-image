@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Download, Share2, FolderDown, MoreHorizontal, Check } from 'lucide-react';
+import { Download, Share2, FolderDown, MoreHorizontal } from 'lucide-react';
 import { Button } from '../ui/Button';
 
 interface StudioDeliveryFooterProps {
@@ -11,19 +11,17 @@ interface StudioDeliveryFooterProps {
   onDownloadZip: () => void;
   onPhoneShare?: () => void;
   onFolderSave?: () => void;
-  onDeliver: () => void;
+  onDeliver?: () => void;
 }
 
 export const StudioDeliveryFooter: React.FC<StudioDeliveryFooterProps> = ({
   approvedCount,
   totalCount,
-  marketplaceName,
   formatLabel,
   isZipping = false,
   onDownloadZip,
   onPhoneShare,
   onFolderSave,
-  onDeliver,
 }) => {
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
@@ -64,28 +62,17 @@ export const StudioDeliveryFooter: React.FC<StudioDeliveryFooterProps> = ({
 
         <span className="text-xs text-muted hidden md:inline">
           {isAllApproved
-            ? 'All assets approved and verified'
-            : `Delivery unlocks when all ${totalCount} are approved`}
+            ? 'All assets approved and ready to download'
+            : `${totalCount - approvedCount} remaining to approve`}
         </span>
       </div>
 
-      {/* Right: Export Toolbar & Deliver Action */}
+      {/* Right: Export Toolbar */}
       <div className="flex items-center gap-2.5">
         {/* Single Target Format Tag in Toolbar */}
         <span className="hidden sm:inline-flex text-[11px] font-bold px-2.5 py-1 rounded-full bg-track text-muted">
           {formatLabel}
         </span>
-
-        {/* Single Download ZIP Button */}
-        <Button
-          variant="secondary"
-          size="md"
-          loading={isZipping}
-          onClick={onDownloadZip}
-          icon={<Download className="w-4 h-4" />}
-        >
-          Download ZIP
-        </Button>
 
         {/* More Export Menu Dropdown */}
         <div className="relative" ref={moreRef}>
@@ -132,26 +119,16 @@ export const StudioDeliveryFooter: React.FC<StudioDeliveryFooterProps> = ({
           )}
         </div>
 
-        {/* Deliver Action Button */}
-        {isAllApproved ? (
-          <Button
-            variant="primary"
-            size="md"
-            onClick={onDeliver}
-            icon={<Check className="w-4 h-4" />}
-          >
-            Deliver to {marketplaceName}
-          </Button>
-        ) : (
-          <button
-            type="button"
-            aria-disabled="true"
-            title={`Delivery unlocks when all ${totalCount} are approved`}
-            className="h-11 px-4 text-sm font-bold rounded-button bg-track text-muted cursor-not-allowed select-none transition-colors border border-transparent"
-          >
-            Deliver to {marketplaceName}
-          </button>
-        )}
+        {/* Primary Download ZIP Button */}
+        <Button
+          variant="primary"
+          size="md"
+          loading={isZipping}
+          onClick={onDownloadZip}
+          icon={<Download className="w-4 h-4" />}
+        >
+          Download ZIP
+        </Button>
       </div>
     </footer>
   );

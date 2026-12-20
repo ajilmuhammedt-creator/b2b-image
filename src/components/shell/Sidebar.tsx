@@ -14,6 +14,7 @@ import {
   Clock,
   ChevronLeft,
   ChevronRight,
+  Lock,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -99,7 +100,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           )}
 
           <div className="flex flex-col gap-1">
-            <NavLink to="/studio" className={navLinkClass} title={collapsed ? 'E-commerce' : undefined}>
+            <NavLink to="/studio" end className={navLinkClass} title={collapsed ? 'E-commerce' : undefined}>
               <ShoppingCart className="w-[18px] h-[18px] shrink-0" />
               {!collapsed && <span>E-commerce</span>}
             </NavLink>
@@ -109,15 +110,37 @@ export const Sidebar: React.FC<SidebarProps> = ({
               {!collapsed && <span>Social media</span>}
             </NavLink>
 
-            <NavLink to="/studio/packaging" className={navLinkClass} title={collapsed ? 'Packaging' : undefined}>
+            <div
+              aria-disabled="true"
+              title="Packaging is currently unavailable"
+              className={`h-10 px-3 rounded-[10px] flex items-center gap-3 text-sm text-muted/60 opacity-60 cursor-not-allowed select-none ${
+                collapsed ? 'justify-center px-0 w-10 mx-auto' : ''
+              }`}
+            >
               <Box className="w-[18px] h-[18px] shrink-0" />
-              {!collapsed && <span>Packaging</span>}
-            </NavLink>
+              {!collapsed && (
+                <>
+                  <span className="flex-1 font-medium">Packaging</span>
+                  <Lock className="w-3.5 h-3.5 shrink-0" />
+                </>
+              )}
+            </div>
 
-            <NavLink to="/studio/flyers" className={navLinkClass} title={collapsed ? 'Retail flyers' : undefined}>
+            <div
+              aria-disabled="true"
+              title="Retail flyers are currently unavailable"
+              className={`h-10 px-3 rounded-[10px] flex items-center gap-3 text-sm text-muted/60 opacity-60 cursor-not-allowed select-none ${
+                collapsed ? 'justify-center px-0 w-10 mx-auto' : ''
+              }`}
+            >
               <FileText className="w-[18px] h-[18px] shrink-0" />
-              {!collapsed && <span>Retail flyers</span>}
-            </NavLink>
+              {!collapsed && (
+                <>
+                  <span className="flex-1 font-medium">Retail flyers</span>
+                  <Lock className="w-3.5 h-3.5 shrink-0" />
+                </>
+              )}
+            </div>
           </div>
         </div>
 
