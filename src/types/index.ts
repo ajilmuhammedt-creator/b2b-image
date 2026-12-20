@@ -109,6 +109,7 @@ export interface SanfordSlotSpec {
   bannerFeature?: string;
   callout1?: string;
   callout2?: string;
+  callout3?: string;
   topHeadline?: string;
   seriesName?: string;
   description?: string;

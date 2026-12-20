@@ -7,6 +7,7 @@ import { resizeImageToMax2048, validateUploadFile } from '../../lib/imageProcess
 import { Image as ImageIcon, Check, AlertTriangle, Sparkles, Layers } from 'lucide-react';
 import type { SanfordSlotSpec } from '../../types';
 import { isDuplicateFeature, findFeatureHighlightDuplicate } from '../../lib/featureDeduplication';
+import { isUnitDimensionsComplete } from '../../lib/dimensionHelper';
 import type { StructuredDimensions } from '../../lib/dimensionHelper';
 import { UnitDimensionsInput } from './UnitDimensionsInput';
 
@@ -40,6 +41,8 @@ interface ProductSpecsModalProps {
   setSourceImage: (img: { file: File | null; previewUrl: string; storagePath?: string }) => void;
   sanfordSlots?: SanfordSlotSpec[];
   onUpdateSlotField?: (slotNum: number, field: string, val: any) => void;
+  featurePointsVerified?: boolean;
+  setFeaturePointsVerified?: (verified: boolean) => void;
 }
 
 export const ProductSpecsModal: React.FC<ProductSpecsModalProps> = ({
@@ -68,6 +71,8 @@ export const ProductSpecsModal: React.FC<ProductSpecsModalProps> = ({
   setSourceImage,
   sanfordSlots = [],
   onUpdateSlotField,
+  featurePointsVerified = false,
+  setFeaturePointsVerified,
 }) => {
   const photoInputRef = useRef<HTMLInputElement>(null);
 
@@ -154,10 +159,25 @@ export const ProductSpecsModal: React.FC<ProductSpecsModalProps> = ({
     onUpdateSlotField(3, 'bannerFeature', pickNext(36));
     onUpdateSlotField(3, 'callout1', pickNext(32));
     onUpdateSlotField(3, 'callout2', pickNext(32));
+    onUpdateSlotField(3, 'callout3', pickNext(32));
     onUpdateSlotField(4, 'bannerFeature', pickNext(36));
     onUpdateSlotField(4, 'callout1', pickNext(32));
     onUpdateSlotField(4, 'callout2', pickNext(32));
+    onUpdateSlotField(4, 'callout3', pickNext(32));
+    setFeaturePointsVerified?.(false);
   };
+
+  const countSlotPoints = (s?: SanfordSlotSpec) =>
+    s
+      ? [s.bannerFeature, s.callout1, s.callout2, s.callout3].filter((v) => v && v.trim().length > 0).length
+      : 0;
+  const slot3Count = countSlotPoints(slot3);
+  const slot4Count = countSlotPoints(slot4);
+  const hasFeatureSlots = Boolean(slot3 && slot4);
+  const isPointsCheckSatisfied = !hasFeatureSlots || !setFeaturePointsVerified || featurePointsVerified;
+
+  const isDimsComplete = isUnitDimensionsComplete(dimensions, unitDimensions);
+  const canVerifyAndContinue = !duplicateCheck?.hasDuplicate && isDimsComplete && isPointsCheckSatisfied;
 
   return (
     <Dialog
@@ -168,9 +188,26 @@ export const ProductSpecsModal: React.FC<ProductSpecsModalProps> = ({
       maxWidth="lg"
       footer={
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 w-full">
-          <span className="text-xs text-muted">
-            All specifications verified against physical catalogue data.
-          </span>
+          {!isDimsComplete ? (
+            <span className="text-xs font-semibold text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+              Enter Width, Depth, and Height (mm) to enable Verify &amp; Continue.
+            </span>
+          ) : duplicateCheck?.hasDuplicate ? (
+            <span className="text-xs font-semibold text-red-700 dark:text-red-300 flex items-center gap-1.5">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+              Resolve duplicate features across Slot 3 and Slot 4 to continue.
+            </span>
+          ) : !isPointsCheckSatisfied ? (
+            <span className="text-xs font-semibold text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+              Confirm the Slot 3 &amp; Slot 4 points verification checkbox to continue.
+            </span>
+          ) : (
+            <span className="text-xs text-muted">
+              All specifications, Slot 3/4 points, and 3 unit dimensions verified.
+            </span>
+          )}
           <div className="flex items-center gap-2 self-end sm:self-auto">
             <Button variant="secondary" onClick={onClose}>
               Cancel
@@ -178,7 +215,8 @@ export const ProductSpecsModal: React.FC<ProductSpecsModalProps> = ({
             <Button
               variant="primary"
               onClick={onClose}
-              disabled={Boolean(duplicateCheck?.hasDuplicate)}
+              disabled={!canVerifyAndContinue}
+              title={!isDimsComplete ? 'Enter Width, Depth, and Height in mm first' : undefined}
               icon={<Check className="w-4 h-4" />}
             >
               Verify & Continue
@@ -290,7 +328,7 @@ export const ProductSpecsModal: React.FC<ProductSpecsModalProps> = ({
             </div>
 
             <p className="text-2xs text-muted">
-              Slot 3 and Slot 4 each show <strong>3 distinct features</strong>: 1 main feature in the red bottom banner + 2 large supporting callouts (6 unique features total, zero duplicates).
+              Slot 3 and Slot 4 can each hold up to <strong>4 distinct points</strong>: 1 main feature in the red bottom banner + up to 3 supporting callouts (8 unique points total, zero duplicates). All text renders in <strong>Sharp Sans</strong> font.
             </p>
 
             {/* Duplicate Feature Inline Warning */}
@@ -356,11 +394,11 @@ export const ProductSpecsModal: React.FC<ProductSpecsModalProps> = ({
                   />
                 </div>
 
-                {/* Feature 3: Supporting Callout 2 */}
+                {/* Point 3: Supporting Callout 2 */}
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="text-[11px] font-medium text-ink">
-                      Feature 3 · Callout 2
+                      Point 3 · Callout 2
                     </label>
                     <span className="text-[10px] text-muted font-mono">
                       {(slot3.callout2 || '').length}/35
@@ -372,6 +410,26 @@ export const ProductSpecsModal: React.FC<ProductSpecsModalProps> = ({
                     value={slot3.callout2 || ''}
                     onChange={(e) => onUpdateSlotField?.(3, 'callout2', e.target.value)}
                     placeholder="e.g. 60-Minute Timer"
+                    className="w-full px-2.5 py-1.5 bg-surface border border-border rounded-lg text-xs text-ink placeholder-muted focus:outline-none focus:ring-1 focus:ring-brand"
+                  />
+                </div>
+
+                {/* Point 4: Supporting Callout 3 */}
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-[11px] font-medium text-ink">
+                      Point 4 · Callout 3
+                    </label>
+                    <span className="text-[10px] text-muted font-mono">
+                      {(slot3.callout3 || '').length}/35
+                    </span>
+                  </div>
+                  <input
+                    type="text"
+                    maxLength={35}
+                    value={slot3.callout3 || ''}
+                    onChange={(e) => onUpdateSlotField?.(3, 'callout3', e.target.value)}
+                    placeholder="e.g. 60°C to 200°C Temp"
                     className="w-full px-2.5 py-1.5 bg-surface border border-border rounded-lg text-xs text-ink placeholder-muted focus:outline-none focus:ring-1 focus:ring-brand"
                   />
                 </div>
@@ -451,11 +509,11 @@ export const ProductSpecsModal: React.FC<ProductSpecsModalProps> = ({
                   />
                 </div>
 
-                {/* Feature 3: Supporting Callout 2 */}
+                {/* Point 3: Supporting Callout 2 */}
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="text-[11px] font-medium text-ink">
-                      Feature 3 · Callout 2
+                      Point 3 · Callout 2
                     </label>
                     <span className="text-[10px] text-muted font-mono">
                       {(slot4.callout2 || '').length}/35
@@ -466,7 +524,27 @@ export const ProductSpecsModal: React.FC<ProductSpecsModalProps> = ({
                     maxLength={35}
                     value={slot4.callout2 || ''}
                     onChange={(e) => onUpdateSlotField?.(4, 'callout2', e.target.value)}
-                    placeholder="e.g. 60°C to 200°C Adjustable"
+                    placeholder="e.g. Auto Shut-Off"
+                    className="w-full px-2.5 py-1.5 bg-surface border border-border rounded-lg text-xs text-ink placeholder-muted focus:outline-none focus:ring-1 focus:ring-brand"
+                  />
+                </div>
+
+                {/* Point 4: Supporting Callout 3 */}
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-[11px] font-medium text-ink">
+                      Point 4 · Callout 3
+                    </label>
+                    <span className="text-[10px] text-muted font-mono">
+                      {(slot4.callout3 || '').length}/35
+                    </span>
+                  </div>
+                  <input
+                    type="text"
+                    maxLength={35}
+                    value={slot4.callout3 || ''}
+                    onChange={(e) => onUpdateSlotField?.(4, 'callout3', e.target.value)}
+                    placeholder="e.g. Overheat Protection"
                     className="w-full px-2.5 py-1.5 bg-surface border border-border rounded-lg text-xs text-ink placeholder-muted focus:outline-none focus:ring-1 focus:ring-brand"
                   />
                 </div>
@@ -492,6 +570,30 @@ export const ProductSpecsModal: React.FC<ProductSpecsModalProps> = ({
                 </div>
               </div>
             </div>
+
+            {/* Mandatory User Verification Checkbox for Slot 3 & Slot 4 Points */}
+            {setFeaturePointsVerified && (
+              <label
+                className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-colors ${
+                  featurePointsVerified
+                    ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800'
+                    : 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={featurePointsVerified}
+                  onChange={(e) => setFeaturePointsVerified(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 rounded border-border accent-[#C8281E] cursor-pointer shrink-0"
+                />
+                <span className="text-xs font-semibold text-ink leading-snug">
+                  I have verified all points for Slot 3 ({slot3Count}/4) and Slot 4 ({slot4Count}/4) match the catalogue before generating.
+                  <span className="block text-[10px] font-normal text-muted mt-0.5">
+                    Editing any point resets this check. All generated text uses Sharp Sans font.
+                  </span>
+                </span>
+              </label>
+            )}
           </div>
         )}
 

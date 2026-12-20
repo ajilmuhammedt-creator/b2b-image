@@ -75,8 +75,8 @@ export interface DuplicateCheckResult {
  * to verify that no feature is repeated or duplicated.
  */
 export function findFeatureHighlightDuplicate(
-  slot3?: { bannerFeature?: string; callout1?: string; callout2?: string },
-  slot4?: { bannerFeature?: string; callout1?: string; callout2?: string },
+  slot3?: { bannerFeature?: string; callout1?: string; callout2?: string; callout3?: string },
+  slot4?: { bannerFeature?: string; callout1?: string; callout2?: string; callout3?: string },
 ): DuplicateCheckResult | null {
   if (!slot3 && !slot4) return null;
 
@@ -91,6 +91,9 @@ export function findFeatureHighlightDuplicate(
   if (slot3?.callout2?.trim()) {
     items.push({ text: slot3.callout2.trim(), location: 'Slot 3 Callout 2' });
   }
+  if (slot3?.callout3?.trim()) {
+    items.push({ text: slot3.callout3.trim(), location: 'Slot 3 Callout 3' });
+  }
   if (slot4?.bannerFeature?.trim()) {
     items.push({ text: slot4.bannerFeature.trim(), location: 'Slot 4 Banner' });
   }
@@ -99,6 +102,9 @@ export function findFeatureHighlightDuplicate(
   }
   if (slot4?.callout2?.trim()) {
     items.push({ text: slot4.callout2.trim(), location: 'Slot 4 Callout 2' });
+  }
+  if (slot4?.callout3?.trim()) {
+    items.push({ text: slot4.callout3.trim(), location: 'Slot 4 Callout 3' });
   }
 
   for (let i = 0; i < items.length; i++) {

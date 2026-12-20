@@ -95,6 +95,7 @@ export function buildSanfordSlotPrompt(params: {
   bannerFeature?: string;
   callout1?: string;
   callout2?: string;
+  callout3?: string;
   topHeadline?: string;
   seriesName?: string;
   brand?: string;
@@ -118,6 +119,7 @@ export function buildSanfordSlotPrompt(params: {
     bannerFeature,
     callout1,
     callout2,
+    callout3,
     topHeadline,
     seriesName,
     brand = 'Sanford',
@@ -156,6 +158,7 @@ export function buildSanfordSlotPrompt(params: {
   const cleanBanner = cleanText(bannerFeature);
   const cleanCallout1 = cleanText(callout1);
   const cleanCallout2 = cleanText(callout2);
+  const cleanCallout3 = cleanText(callout3);
   const cleanTopHeadline = cleanText(topHeadline);
   const cleanSeries = cleanText(seriesName);
 
@@ -351,9 +354,11 @@ ${modelLine}
         resolvedBanner = nonTitleFeature || (cleanPromoBanner && cleanPromoBanner.length <= 40 && cleanPromoBanner.toLowerCase() !== cleanProductTitle.toLowerCase() ? cleanPromoBanner : '');
       }
 
-      // 2. Resolve Supporting Callouts (TARGET: 2 distinct supporting callouts so each slot shows 3 features total)
+      // 2. Resolve Supporting Callouts (TARGET: 3 distinct supporting callouts so each slot shows up to 4 points total: 1 banner + 3 callouts)
+      const isExcludedByOtherSlot = (cand: string) =>
+        cleanExcluded.some((ex) => isDuplicateFeature(cand, ex));
       const nonDuplicateCandidates = cleanedFeatures.filter(
-        (f) => f.length <= 35 && !isDuplicateFeature(f, resolvedBanner)
+        (f) => f.length <= 35 && !isDuplicateFeature(f, resolvedBanner) && !isExcludedByOtherSlot(f)
       );
       let resolvedCallout1 = cleanCallout1 || nonDuplicateCandidates[0] || '';
       if (isDuplicateFeature(resolvedCallout1, resolvedBanner)) {
@@ -362,6 +367,10 @@ ${modelLine}
       let resolvedCallout2 = cleanCallout2 || nonDuplicateCandidates.find((f) => !isDuplicateFeature(f, resolvedBanner) && !isDuplicateFeature(f, resolvedCallout1)) || '';
       if (isDuplicateFeature(resolvedCallout2, resolvedBanner) || isDuplicateFeature(resolvedCallout2, resolvedCallout1)) {
         resolvedCallout2 = nonDuplicateCandidates.find((f) => !isDuplicateFeature(f, resolvedBanner) && !isDuplicateFeature(f, resolvedCallout1)) || '';
+      }
+      let resolvedCallout3 = cleanCallout3 || nonDuplicateCandidates.find((f) => !isDuplicateFeature(f, resolvedBanner) && !isDuplicateFeature(f, resolvedCallout1) && !isDuplicateFeature(f, resolvedCallout2)) || '';
+      if (isDuplicateFeature(resolvedCallout3, resolvedBanner) || isDuplicateFeature(resolvedCallout3, resolvedCallout1) || isDuplicateFeature(resolvedCallout3, resolvedCallout2)) {
+        resolvedCallout3 = nonDuplicateCandidates.find((f) => !isDuplicateFeature(f, resolvedBanner) && !isDuplicateFeature(f, resolvedCallout1) && !isDuplicateFeature(f, resolvedCallout2)) || '';
       }
 
       // 3. Resolve Top Headline (optional, max 40 characters, e.g. "FOCUS THE TARGET!")
@@ -378,10 +387,11 @@ ${modelLine}
         ? `  * TOP-RIGHT SERIES / PRODUCT LINE BADGE: In the top-right corner, render "${cleanSeries.toUpperCase()}" in bold italic silver metallic typography strictly in "Sharp Sans Bold Italic" font with subtle brushed chrome highlights.`
         : `  * TOP-RIGHT AREA: Completely clean. Do NOT render any series name, logo, or badge in the top-right corner. NEVER invent a series name.`;
 
-      // 5. Callouts presentation
+      // 5. Callouts presentation (up to 3 callouts + 1 banner = 4 points total)
       const calloutItems: string[] = [];
       if (resolvedCallout1) calloutItems.push(resolvedCallout1);
       if (resolvedCallout2) calloutItems.push(resolvedCallout2);
+      if (resolvedCallout3) calloutItems.push(resolvedCallout3);
 
       const headlineSection = resolvedTopHeadline
         ? `  * TOP HEADLINE: Display "${resolvedTopHeadline.toUpperCase()}" in clean, bold, large pure WHITE uppercase typography strictly in "Sharp Sans Bold" font at the top of the image (above or instead of callouts).`
@@ -661,6 +671,7 @@ export function buildAmazonSlotPrompt(params: {
   bannerFeature?: string;
   callout1?: string;
   callout2?: string;
+  callout3?: string;
   topHeadline?: string;
   seriesName?: string;
   brand?: string;
@@ -681,6 +692,7 @@ export function buildAmazonSlotPrompt(params: {
     bannerFeature,
     callout1,
     callout2,
+    callout3,
     topHeadline,
     seriesName,
     brand = 'Sanford',
@@ -713,6 +725,7 @@ export function buildAmazonSlotPrompt(params: {
   const cleanBanner = cleanText(bannerFeature);
   const cleanCallout1 = cleanText(callout1);
   const cleanCallout2 = cleanText(callout2);
+  const cleanCallout3 = cleanText(callout3);
   const cleanTopHeadline = cleanText(topHeadline);
   const cleanSeries = cleanText(seriesName);
 
@@ -742,9 +755,14 @@ export function buildAmazonSlotPrompt(params: {
     }
   }
 
-  const featureListStr = cleanedFeatures.join('; ');
-  const exclusiveListText = cleanedFeatures.length > 0
-    ? cleanedFeatures.map((f, idx) => `    ${idx + 1}. ${f}`).join('\n')
+  const verifiedPointList = [cleanCallout1, cleanCallout2, cleanCallout3].filter(Boolean);
+  const activeAmazonSpecs =
+    (slotNumber === 3 || slotNumber === 4) && (cleanBanner || verifiedPointList.length > 0)
+      ? [cleanBanner, ...verifiedPointList].filter(Boolean)
+      : cleanedFeatures;
+  const featureListStr = activeAmazonSpecs.join('; ');
+  const exclusiveListText = activeAmazonSpecs.length > 0
+    ? activeAmazonSpecs.map((f, idx) => `    ${idx + 1}. ${f}`).join('\n')
     : '    (Render clean hardware close-up view only)';
   const excludedWarning = cleanExcluded.length > 0
     ? `\n- FORBIDDEN DUPLICATES (ALREADY SHOWN IN ANOTHER SLOT — STRICTLY DO NOT MENTION OR RENDER): [ ${cleanExcluded.join(' | ')} ]`
@@ -790,29 +808,29 @@ export function buildAmazonSlotPrompt(params: {
     case 3:
       // IMAGE 03 — PRIMARY PRODUCT FEATURES INFOGRAPHIC
       slotDirective = `IMAGE 03 — AMAZON PRIMARY PRODUCT FEATURES INFOGRAPHIC:
-- PRIMARY OBJECTIVE: Clearly communicate EXCLUSIVELY these ${cleanedFeatures.length} assigned specification(s):
+- PRIMARY OBJECTIVE: Clearly communicate EXCLUSIVELY these ${activeAmazonSpecs.length} assigned specification(s):
 ${exclusiveListText}
 - BACKGROUND: Clean white or light neutral grey studio environment (#F8F9FA).
 - INFOGRAPHIC DESIGN SYSTEM:
-  * Upper-left: Vertical stack of ONLY ${cleanedFeatures.length} red circular icon badge row(s) matching the numbered items above. DO NOT invent extra items.
+  * Upper-left: Vertical stack of ONLY ${activeAmazonSpecs.length} red circular icon badge row(s) matching the numbered items above. DO NOT invent extra items.
   * Each feature item consists of:
     1. A solid vibrant RED circular icon badge (#E53935) with a clean white minimalist pictogram for that exact spec.
     2. Bold, short specification text matching the exact wording in clean "Sharp Sans Bold" / "Sharp Sans Medium" font.
     3. Fine horizontal hairline dividers between items.${excludedWarning}
 - FULL-WIDTH RED BENEFIT BANNER:
   * Across the bottom 10% of the canvas, include a solid vibrant RED full-width rectangular banner.
-  * Inside the red banner: Large, bold, clean WHITE typography in "Sharp Sans Bold" delivering the main benefit: "${cleanPromoBanner || cleanHeadline || 'Built for Everyday Performance'}".
+  * Inside the red banner: Large, bold, clean WHITE typography in "Sharp Sans Bold" delivering the main benefit: "${cleanBanner || cleanPromoBanner || cleanHeadline || 'Built for Everyday Performance'}".
 - ANTI-DUPLICATION RULE: Each feature appears once and only once. Zero repetition with Image 04. No extra brand watermarks or model numbers.`;
       break;
 
     case 4:
       // IMAGE 04 — ADDITIONAL PRODUCT FEATURES INFOGRAPHIC
       slotDirective = `IMAGE 04 — AMAZON SECONDARY FEATURES INFOGRAPHIC:
-- PRIMARY OBJECTIVE: Highlight EXCLUSIVELY these ${cleanedFeatures.length} secondary specification(s) not covered in Image 03:
+- PRIMARY OBJECTIVE: Highlight EXCLUSIVELY these ${activeAmazonSpecs.length} secondary specification(s) not covered in Image 03:
 ${exclusiveListText}
-- DESIGN SYSTEM: Matches Image 03 in typography, red circular icon badges (EXACTLY ${cleanedFeatures.length} badge row(s) only), alignment, and full-width red bottom benefits banner.${excludedWarning}
+- DESIGN SYSTEM: Matches Image 03 in typography, red circular icon badges (EXACTLY ${activeAmazonSpecs.length} badge row(s) only), alignment, and full-width red bottom benefits banner.${excludedWarning}
 - PRODUCT ANGLE & HARDWARE FIDELITY: Features a detailed close-up, functional angle, or 1-to-1 pointer callouts of genuine ports/components visible on the uploaded product. DO NOT invent digital LED screens, extra ports, or color thumbnails.
-- BENEFIT BANNER: Full-width solid red banner at the bottom with pure white typography in "Sharp Sans Bold".
+- BENEFIT BANNER: Full-width solid red banner at the bottom with pure white typography in "Sharp Sans Bold": "${cleanBanner || cleanPromoBanner || cleanHeadline || 'Engineered for Everyday Use'}".
 - STRICT RULE: Each feature appears ONCE. Zero repetition with Image 03.`;
       break;
 

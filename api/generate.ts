@@ -302,6 +302,7 @@ export default async function handler(req: any, res: any) {
         bannerFeature: sanfordSlot?.bannerFeature || body?.bannerFeature,
         callout1: sanfordSlot?.callout1 || body?.callout1,
         callout2: sanfordSlot?.callout2 || body?.callout2,
+        callout3: sanfordSlot?.callout3 || body?.callout3,
         topHeadline: sanfordSlot?.topHeadline || body?.topHeadline,
         seriesName: resolvedSeriesName,
         brand,
@@ -362,6 +363,7 @@ export default async function handler(req: any, res: any) {
         bannerFeature: sanfordSlot.bannerFeature || body?.bannerFeature,
         callout1: sanfordSlot.callout1 || body?.callout1,
         callout2: sanfordSlot.callout2 || body?.callout2,
+        callout3: sanfordSlot.callout3 || body?.callout3,
         topHeadline: sanfordSlot.topHeadline || body?.topHeadline,
         seriesName: resolvedSeriesName,
         features: assignedFeatures,
@@ -396,12 +398,15 @@ export default async function handler(req: any, res: any) {
       prompt += `\n\nUSER MODIFICATION AND ERROR CORRECTION INSTRUCTIONS (HIGHEST PRIORITY OVERRIDE):\n${customInstructions.trim()}\nApply these exact fixes and revisions to the product visualization while strictly preserving all other valid product design specifications, brand aesthetics, and photorealistic studio quality.`;
     }
 
-    // 3c. Strict Typography & Brand Compliance Lock (Shopify Assets Only)
-    const isShopifyPlatform = !platform || platform === 'shopify';
-    const isShopifyTextBearing =
-      isShopifyPlatform && !(kind !== 'poster' && (resolvedTheme === 'hero' || slot === 1));
-    if (isShopifyTextBearing) {
-      prompt += `\n\n${SHOPIFY_TYPOGRAPHY_COMPLIANCE_BLOCK}\nFINAL SHOPIFY FONT VERIFICATION: Every rendered text element across this Shopify asset—including headings, subheadings, Key Features graphics, callout labels, specification overlays, badges, annotations, feature lists, marketing banners, and any user-requested edits—MUST render strictly in "Sharp Sans" with ZERO substitution or fallback to Arial, Helvetica, Roboto, or generic sans-serif fonts.`;
+    // 3c. Strict Typography Compliance Lock — enforce "Sharp Sans" for EVERY letter rendered in any text-bearing image
+    const isZeroTextSlot =
+      (kind !== 'poster' && (resolvedTheme === 'hero' || slot === 1) && platform !== 'amazon_aplus' && platform !== 'noon_aplus') ||
+      (platform === 'amazon' && (slot === 2 || resolvedTheme === 'lifestyle')) ||
+      platform === 'noon';
+    const isArabicNoonAPlus = platform === 'noon_aplus' && (lang === 'ar' || sanfordSlot?.noonLanguage === 'ar');
+
+    if (!isZeroTextSlot && !isArabicNoonAPlus) {
+      prompt += `\n\n${SHOPIFY_TYPOGRAPHY_COMPLIANCE_BLOCK}\nFINAL SHARP SANS FONT VERIFICATION (ALL LETTERS & DIGITS): Every single letter, word, number, symbol, and unit rendered anywhere on this generated image—including headings, subheadings, red banners, circular callouts, feature points, badges, annotations, labels, warranty ribbons, dimension numbers, and user-requested edits—MUST render strictly in the "Sharp Sans" font family ONLY. ZERO substitution or fallback to Arial, Helvetica, Roboto, Inter, Open Sans, or any generic sans-serif font is allowed.`;
     }
 
     // 4. Call OpenAI Images Edit API with retry

@@ -93,20 +93,22 @@ Extract the following in strictly structured JSON:
       * STRICT: Slogan/tagline headline only. STRICTLY NO product specifications or technical data.
       * features: []
     - Slot 3: theme "specs_part_1", title "Feature Highlight 1"
-      * Description: Exact buysanford.com single-feature focus. Dark atmospheric scene showcasing Banner Feature in action. Full-width red bottom banner showing ONLY Banner Feature (max 36 chars). Overlapping white circle with red ring on left containing one black line icon. EXACTLY 2 supporting callouts (solid red circle icon + large white text) = 3 distinct verified features total in Slot 3. Optional white uppercase top headline (max 40 chars).
-      * bannerFeature: Strongest verified feature from catalogue (required, max 36 chars, e.g. "4L Capacity"). If the printed bullet is longer, write a concise short version preserving every number and unit accurately (e.g. "60-Minute Timer", "60°C to 200°C Temp"). NEVER cut mid-phrase.
-      * callout1: Second distinct verified feature for Slot 3 (required when catalogue has enough specs, max 32 chars, e.g. "10 Cooking Modes"). Use a concise short version preserving every number and unit.
-      * callout2: Third distinct verified feature for Slot 3 (required when catalogue has enough specs, max 32 chars, e.g. "60-Minute Timer"). Use a concise short version preserving every number and unit.
+      * Description: Exact buysanford.com single-feature focus. Dark atmospheric scene showcasing Banner Feature in action. Full-width red bottom banner showing ONLY Banner Feature (max 36 chars). Overlapping white circle with red ring on left containing one black line icon. Up to 3 supporting callouts (solid red circle icon + large white text) = 4 distinct verified points total in Slot 3. Optional white uppercase top headline (max 40 chars).
+      * bannerFeature: Point 1 — strongest verified feature from catalogue (required, max 36 chars, e.g. "4L Capacity"). If the printed bullet is longer, write a concise short version preserving every number and unit accurately (e.g. "60-Minute Timer", "60°C to 200°C Temp"). NEVER cut mid-phrase.
+      * callout1: Point 2 — second distinct verified feature for Slot 3 (max 32 chars, e.g. "10 Cooking Modes"). Use a concise short version preserving every number and unit.
+      * callout2: Point 3 — third distinct verified feature for Slot 3 (max 32 chars, e.g. "60-Minute Timer"). Use a concise short version preserving every number and unit.
+      * callout3: Point 4 — fourth distinct verified feature for Slot 3 (max 32 chars, e.g. "60°C to 200°C Temp"). Use a concise short version preserving every number and unit.
       * topHeadline: Optional uppercase headline (max 40 chars). STRICT: Only if an overarching headline or slogan is explicitly printed in the catalogue. If the catalogue gives NO headline, return "" (EMPTY STRING) so no top headline is drawn. DO NOT invent default headlines like "DESIGNED FOR EVERYDAY USE".
       * headline: Return "" (EMPTY STRING) if no headline is explicitly in the catalogue.
       * promoBanner: Same as bannerFeature
       * STRICT DEDUPLICATION: Do NOT repeat the product name or category in the banner. Zero overlap with Slot 4.
       * features: [Assigned specs for Feature Highlight 1]
     - Slot 4: theme "specs_part_2", title "Feature Highlight 2"
-      * Description: Exact buysanford.com single-feature focus. Dark atmospheric scene showcasing second key feature. Full-width red bottom banner showing ONLY Banner Feature (max 36 chars). Overlapping white circle with red ring on left containing one black line icon. EXACTLY 2 supporting callouts = 3 distinct verified features total in Slot 4 (different from Slot 3). Optional white uppercase top headline (max 40 chars).
-      * bannerFeature: Fourth distinct verified feature from catalogue (required, max 36 chars, e.g. "Digital Touch Control Panel"). Use a concise short version preserving every number and unit. NEVER cut mid-phrase.
-      * callout1: Fifth distinct verified feature for Slot 4 (required when catalogue has enough specs, max 32 chars, e.g. "1400W Heating"). Use a concise short version preserving every number and unit.
-      * callout2: Sixth distinct verified feature for Slot 4 (required when catalogue has enough specs, max 32 chars, e.g. "60°C to 200°C Temp"). Use a concise short version preserving every number and unit.
+      * Description: Exact buysanford.com single-feature focus. Dark atmospheric scene showcasing second key feature. Full-width red bottom banner showing ONLY Banner Feature (max 36 chars). Overlapping white circle with red ring on left containing one black line icon. Up to 3 supporting callouts = 4 distinct verified points total in Slot 4 (different from Slot 3). Optional white uppercase top headline (max 40 chars).
+      * bannerFeature: Point 1 — fifth distinct verified feature from catalogue (required, max 36 chars, e.g. "Digital Touch Control Panel"). Use a concise short version preserving every number and unit. NEVER cut mid-phrase.
+      * callout1: Point 2 — sixth distinct verified feature for Slot 4 (max 32 chars, e.g. "1400W Heating"). Use a concise short version preserving every number and unit.
+      * callout2: Point 3 — seventh distinct verified feature for Slot 4 (max 32 chars, e.g. "Auto Shut-Off"). Use a concise short version preserving every number and unit.
+      * callout3: Point 4 — eighth distinct verified feature for Slot 4 (max 32 chars, e.g. "Overheat Protection"). Use a concise short version preserving every number and unit.
       * topHeadline: Optional uppercase headline (max 40 chars). STRICT: Only if explicitly printed in the catalogue; otherwise "" (EMPTY STRING) so no top headline is drawn. DO NOT invent default headlines like "BUILT FOR PERFORMANCE & RELIABILITY".
       * headline: Return "" (EMPTY STRING) if no headline is explicitly in the catalogue.
       * promoBanner: Same as bannerFeature
@@ -173,6 +175,7 @@ Output MUST be valid JSON matching this schema:
       "bannerFeature": string,
       "callout1": string,
       "callout2": string,
+      "callout3": string,
       "topHeadline": string,
       "promoBanner": string,
       "description": string,
@@ -407,9 +410,27 @@ Output MUST be valid JSON matching this schema:
     const s3Banner = pickFeature(aiSlot3?.bannerFeature, 36);
     const s3Callout1 = pickFeature(aiSlot3?.callout1, 32);
     const s3Callout2 = pickFeature(aiSlot3?.callout2, 32);
+    const s3Callout3 = pickFeature(aiSlot3?.callout3, 32);
     const s4Banner = pickFeature(aiSlot4?.bannerFeature, 36);
     const s4Callout1 = pickFeature(aiSlot4?.callout1, 32);
     const s4Callout2 = pickFeature(aiSlot4?.callout2, 32);
+    const s4Callout3 = pickFeature(aiSlot4?.callout3, 32);
+
+    const s3ChosenAll = [s3Banner, s3Callout1, s3Callout2, s3Callout3].filter(Boolean);
+    const s4ChosenAll = [s4Banner, s4Callout1, s4Callout2, s4Callout3].filter(Boolean);
+    const matchesAny = (text: string, list: string[]) => list.some((c) => isDuplicateFeature(text, c));
+    const slot3FeaturesFinal = Array.from(
+      new Set([
+        ...s3ChosenAll,
+        ...specsPart1.filter((f) => !matchesAny(f, s4ChosenAll) && !matchesAny(f, s3ChosenAll)),
+      ]),
+    );
+    const slot4FeaturesFinal = Array.from(
+      new Set([
+        ...s4ChosenAll,
+        ...specsPart2.filter((f) => !matchesAny(f, s3ChosenAll) && !matchesAny(f, s4ChosenAll)),
+      ]),
+    );
 
     const s3TopRaw = cleanBrandModel(aiSlot3?.topHeadline || '');
     const s4TopRaw = cleanBrandModel(aiSlot4?.topHeadline || '');
@@ -442,12 +463,13 @@ Output MUST be valid JSON matching this schema:
         bannerFeature: s3Banner,
         callout1: s3Callout1,
         callout2: s3Callout2,
+        callout3: s3Callout3,
         topHeadline: s3TopHeadline,
         promoBanner: s3Banner,
         seriesName: cleanSeriesName,
-        description: 'buysanford.com single-feature focus: Dark atmospheric scene, full-width red bottom banner showing Feature 1 only, overlapping white circle with red ring and black icon, at most 2 supporting callouts.',
-        features: specsPart1,
-        excludedFeatures: specsPart2,
+        description: 'buysanford.com single-feature focus: Dark atmospheric scene, full-width red bottom banner plus up to 3 supporting callouts (4 distinct verified points total).',
+        features: slot3FeaturesFinal,
+        excludedFeatures: slot4FeaturesFinal,
       },
       {
         slot: 4,
@@ -457,12 +479,13 @@ Output MUST be valid JSON matching this schema:
         bannerFeature: s4Banner,
         callout1: s4Callout1,
         callout2: s4Callout2,
+        callout3: s4Callout3,
         topHeadline: s4TopHeadline,
         promoBanner: s4Banner,
         seriesName: cleanSeriesName,
-        description: 'buysanford.com single-feature focus: Dark atmospheric scene, full-width red bottom banner showing Feature 2 only, overlapping white circle with red ring and black icon, at most 2 supporting callouts.',
-        features: specsPart2,
-        excludedFeatures: specsPart1,
+        description: 'buysanford.com single-feature focus: Dark atmospheric scene, full-width red bottom banner plus up to 3 supporting callouts (4 distinct verified points total).',
+        features: slot4FeaturesFinal,
+        excludedFeatures: slot3FeaturesFinal,
       },
       {
         slot: 5,

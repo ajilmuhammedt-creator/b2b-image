@@ -360,6 +360,7 @@ export function Studio() {
   const [makePoster, setMakePoster] = useState(false);
   const [isGeneratingAll, setIsGeneratingAll] = useState(false);
   const [isZipping, setIsZipping] = useState(false);
+  const [featurePointsVerified, setFeaturePointsVerified] = useState(false);
   const [, setValidationAttempted] = useState(false);
   const [toastMessage, setToastMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
@@ -483,12 +484,14 @@ export function Studio() {
         bannerFeature: pickNext(36),
         callout1: pickNext(32),
         callout2: pickNext(32),
+        callout3: pickNext(32),
         topHeadline: '',
       },
       slot4: {
         bannerFeature: pickNext(36),
         callout1: pickNext(32),
         callout2: pickNext(32),
+        callout3: pickNext(32),
         topHeadline: '',
       },
     };
@@ -509,12 +512,14 @@ export function Studio() {
       const bFeature = slotSpec.bannerFeature || suggested?.slot3.bannerFeature || '';
       const c1 = slotSpec.callout1 ?? (suggested?.slot3.callout1 || '');
       const c2 = slotSpec.callout2 ?? (suggested?.slot3.callout2 || '');
+      const c3 = slotSpec.callout3 ?? (suggested?.slot3.callout3 || '');
       return {
         ...slotSpec,
         title: slotSpec.title || 'Feature Highlight 1',
         bannerFeature: bFeature,
         callout1: c1,
         callout2: c2,
+        callout3: c3,
         promoBanner: slotSpec.promoBanner || bFeature,
         features: part1,
         excludedFeatures: part2,
@@ -524,12 +529,14 @@ export function Studio() {
       const bFeature = slotSpec.bannerFeature || suggested?.slot4.bannerFeature || '';
       const c1 = slotSpec.callout1 ?? (suggested?.slot4.callout1 || '');
       const c2 = slotSpec.callout2 ?? (suggested?.slot4.callout2 || '');
+      const c3 = slotSpec.callout3 ?? (suggested?.slot4.callout3 || '');
       return {
         ...slotSpec,
         title: slotSpec.title || 'Feature Highlight 2',
         bannerFeature: bFeature,
         callout1: c1,
         callout2: c2,
+        callout3: c3,
         promoBanner: slotSpec.promoBanner || bFeature,
         features: part2,
         excludedFeatures: part1,
@@ -539,6 +546,12 @@ export function Studio() {
   };
 
   const handleUpdateSlotField = (slotNum: number, field: string, val: any) => {
+    if (
+      (slotNum === 3 || slotNum === 4) &&
+      ['bannerFeature', 'callout1', 'callout2', 'callout3', 'topHeadline'].includes(field)
+    ) {
+      setFeaturePointsVerified(false);
+    }
     setSanfordSlots((prev) =>
       prev.map((s) => {
         if (s.slot === slotNum) {
@@ -793,6 +806,7 @@ export function Studio() {
     }
 
     setPendingSpecsVerification(true);
+    setFeaturePointsVerified(false);
 
     // If platform is not chosen yet, ask which platform first; otherwise open specifications verification modal immediately
     if (!platform) {
@@ -908,17 +922,36 @@ export function Studio() {
       (targetTheme === 'specs_part_2' ||
         (currentSlot === 4 && (targetPlatform === 'shopify' || targetPlatform === 'amazon')));
 
+    const slot3Spec = sanfordSlots.find((s) => s.slot === 3 || s.theme === 'specs_part_1');
+    const slot4Spec = sanfordSlots.find((s) => s.slot === 4 || s.theme === 'specs_part_2');
+    const slot3Chosen = [
+      slot3Spec?.bannerFeature,
+      slot3Spec?.callout1,
+      slot3Spec?.callout2,
+      slot3Spec?.callout3,
+    ]
+      .map((v) => v?.trim() || '')
+      .filter(Boolean);
+    const slot4Chosen = [
+      slot4Spec?.bannerFeature,
+      slot4Spec?.callout1,
+      slot4Spec?.callout2,
+      slot4Spec?.callout3,
+    ]
+      .map((v) => v?.trim() || '')
+      .filter(Boolean);
+
     const slotGroup = isSpecPart1
-      ? part1
+      ? Array.from(new Set([...slot3Chosen, ...part1.filter((f) => !slot4Chosen.some((c) => isDuplicateFeature(f, c)))]))
       : isSpecPart2
-        ? part2
+        ? Array.from(new Set([...slot4Chosen, ...part2.filter((f) => !slot3Chosen.some((c) => isDuplicateFeature(f, c)))]))
         : targetSlotSpec?.features && targetSlotSpec.features.length > 0
           ? targetSlotSpec.features
           : fullFeatures;
     const excludedGroup = isSpecPart1
-      ? part2
+      ? Array.from(new Set([...slot4Chosen, ...part2.filter((f) => !slot3Chosen.some((c) => isDuplicateFeature(f, c)))]))
       : isSpecPart2
-        ? part1
+        ? Array.from(new Set([...slot3Chosen, ...part1.filter((f) => !slot4Chosen.some((c) => isDuplicateFeature(f, c)))]))
         : targetSlotSpec?.excludedFeatures || [];
 
     let sourceImageDataUrl = '';
@@ -964,6 +997,7 @@ export function Studio() {
                 bannerFeature: targetSlotSpec.bannerFeature,
                 callout1: targetSlotSpec.callout1,
                 callout2: targetSlotSpec.callout2,
+                callout3: targetSlotSpec.callout3,
                 topHeadline: targetSlotSpec.topHeadline,
                 promoBanner: targetSlotSpec.promoBanner || targetSlotSpec.bannerFeature,
                 features: slotGroup,
@@ -1110,6 +1144,17 @@ export function Studio() {
       }
     }
 
+    const needsPointVerification =
+      (platform === 'shopify' || platform === 'amazon') &&
+      (slotsToRun.includes(3) || slotsToRun.includes(4));
+    if (needsPointVerification && !featurePointsVerified) {
+      setIsGeneratingAll(false);
+      setValidationAttempted(true);
+      setIsSpecsModalOpen(true);
+      showToast('Please verify the Slot 3 & Slot 4 points in Product Specifications before generating.', 'error');
+      return;
+    }
+
     if (slotsToRun.includes(6) && !isUnitDimensionsComplete(dimensions, unitDimensions)) {
       setIsGeneratingAll(false);
       setValidationAttempted(true);
@@ -1234,6 +1279,17 @@ export function Studio() {
       return;
     }
 
+    if (
+      (platform === 'shopify' || platform === 'amazon') &&
+      (slotOrKind === 3 || slotOrKind === 4) &&
+      !featurePointsVerified
+    ) {
+      setValidationAttempted(true);
+      setIsSpecsModalOpen(true);
+      showToast(`Please verify the Slot ${slotOrKind} points in Product Specifications before generating.`, 'error');
+      return;
+    }
+
     if (slotOrKind === 6 && !isUnitDimensionsComplete(dimensions, unitDimensions)) {
       setValidationAttempted(true);
       setIsSpecsModalOpen(true);
@@ -1280,6 +1336,16 @@ export function Studio() {
     const selectedCards = generations.filter((g) => g.selected && g.status !== 'skipped');
     if (selectedCards.length === 0) {
       showToast('No slots currently selected. Please check at least one slot to regenerate.', 'error');
+      return;
+    }
+
+    const hasFeatureSlot =
+      (platform === 'shopify' || platform === 'amazon') &&
+      selectedCards.some((g) => g.slot === 3 || g.slot === 4 || g.theme === 'specs_part_1' || g.theme === 'specs_part_2');
+    if (hasFeatureSlot && !featurePointsVerified) {
+      setValidationAttempted(true);
+      setIsSpecsModalOpen(true);
+      showToast('Please verify the Slot 3 & Slot 4 points in Product Specifications before generating.', 'error');
       return;
     }
 
@@ -1833,6 +1899,8 @@ export function Studio() {
           setSourceImage={setSourceImage}
           sanfordSlots={sanfordSlots}
           onUpdateSlotField={handleUpdateSlotField}
+          featurePointsVerified={featurePointsVerified}
+          setFeaturePointsVerified={setFeaturePointsVerified}
         />
 
         {/* Dialogue 3: Platform Selection Modal */}
