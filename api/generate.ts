@@ -316,7 +316,7 @@ export default async function handler(req: any, res: any) {
         dimensionsLabel: body?.dimensionsLabel || '1080 × 1350 px',
         headline: body?.headline || productName,
         supportingLine: body?.supportingLine || tagline || uniqueFullFeatures.slice(0, 2).join(' · '),
-        cta: body?.cta || 'Shop at Sanford Stores & Online',
+        cta: typeof body?.cta === 'string' ? body.cta : '',
         variantConcept: resolvedConcept,
         fullFeatures: uniqueFullFeatures,
         colors,

@@ -1408,60 +1408,79 @@ export function buildSocialPosterPrompt(params: {
   const isDual = lang === 'dual';
   const isVertical = aspectRatio === '9:16';
   const isLandscape = aspectRatio === '16:9' || aspectRatio === '1.91:1';
-  const topSpecs = fullFeatures.map((f) => String(f || '').trim()).filter(Boolean).slice(0, 3);
+
+  const stripBrandModel = (txt: string) =>
+    txt
+      .replace(/\bsanford\b/gi, '')
+      .replace(/\b[A-Z]{2,4}\d{3,}[A-Z0-9]*\b/gi, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  const cleanHeadline = stripBrandModel(headline) || headline.trim();
+  const cleanSupporting = stripBrandModel(supportingLine);
+  const cleanTag = stripBrandModel(cta);
+  const topSpecs = fullFeatures
+    .map((f) => stripBrandModel(String(f || '')))
+    .filter((f) => f.length > 2)
+    .slice(0, 3);
 
   const platformName =
     socialPlatform === 'meta'
-      ? 'Meta (Instagram / Facebook / WhatsApp)'
+      ? 'Instagram / Facebook (organic social feed & stories)'
       : socialPlatform === 'youtube'
       ? 'YouTube'
       : 'TikTok';
 
   const safeZoneRule = isVertical
-    ? `- 9:16 MOBILE SAFE-ZONE MANDATE (CRITICAL):
-  * Keep ALL text, headlines, callouts, and CTA buttons inside the central safe band.
-  * Leave the TOP 14% completely clear of text (platform profile bar / handle overlay).
-  * Leave the BOTTOM 22% completely clear of text (captions, audio bar, reply bar, action buttons).`
+    ? `- 9:16 VERTICAL SAFE-ZONE & ZERO-CLIPPING MANDATE (CRITICAL):
+  * Leave the TOP 16% completely free of text (handle / progress bar area).
+  * Leave the BOTTOM 24% completely free of text (caption / reply bar / buttons area).
+  * Leave at least 10% empty margin on the LEFT and RIGHT edges.
+  * Every single letter MUST sit completely inside the central frame with generous breathing room — NEVER cropped, cut off, or touching an edge.`
     : isLandscape
-    ? `- LANDSCAPE SAFE-ZONE MANDATE:
-  * Balanced left-right split layout (product hero on one side, bold headline + CTA on the other).
-  * Generous 8% margins on all edges; text must stay razor-sharp even at small mobile thumbnail sizes.`
-    : `- FEED SAFE-ZONE MANDATE:
-  * Generous 7% outer margins on all sides so nothing clips across feed previews or carousels.`;
+    ? `- LANDSCAPE SAFE-ZONE & ZERO-CLIPPING MANDATE:
+  * Asymmetric editorial split (product hero on one side, bold display headline on the opposite side).
+  * Leave at least 10% empty breathing margin on all four edges so ZERO letters ever touch or clip the border.`
+    : `- FEED SAFE-ZONE & ZERO-CLIPPING MANDATE (CRITICAL):
+  * Leave at least 10% empty breathing margin on ALL four edges (top, bottom, left, right).
+  * Every single word and graphic element must be fully visible inside the canvas with airy padding — NEVER cut off at the top or bottom edge.`;
 
   const conceptDirective =
     variantConcept === 'hero_benefit'
-      ? `POSTER CONCEPT 1 — HERO BENEFIT POSTER:
-- Dramatic commercial studio hero shot with the product large, crisp, and center-staged.
-- Rich moody lighting with a subtle Sanford crimson-red accent glow or clean architectural plinth.
-- Clear visual hierarchy: punchy headline, concise supporting line, 1 bold CTA pill button.`
+      ? `ART DIRECTION 1 — LUXURY EDITORIAL STUDIO (MAGAZINE-COVER IMPACT):
+- Think Dyson / Apple / Smeg flagship Instagram launch post.
+- Moody, ultra-refined studio backdrop (deep charcoal, rich espresso wood, or dramatic matte stone gradient) with crisp rim lighting, natural reflections, and subtle realistic atmospheric cues (e.g., delicate steam wisps for cooking appliances, cool mist/airflow shimmer for fans, soft golden light glow for lamps).
+- Oversized, ultra-clean "Sharp Sans Bold" display headline layered with strong depth and generous negative space.
+- ZERO cluttered boxes, ZERO red circular icon stickers, ZERO brochure lists — pure high-fashion product drama.`
       : variantConcept === 'lifestyle'
-      ? `POSTER CONCEPT 2 — LIFESTYLE IN-USE POSTER:
-- Authentic, bright contemporary setting matched to the product category (modern kitchen, living room, vanity, or outdoor evening scene).
-- Product actively positioned in natural context with realistic depth-of-field background blur.
-- Clean gradient scrim behind the text area so every word has effortless contrast.`
-      : `POSTER CONCEPT 3 — FEATURE SPOTLIGHT POSTER:
-- Bold high-contrast social ad design highlighting up to 3 verified catalogue features as crisp circular red icon badges (#E52414):
-${topSpecs.length > 0 ? topSpecs.map((s, i) => `  ${i + 1}. ${s}`).join('\n') : '  (Highlight verified key feature from headline/supporting line only)'}
-- Clean product hero positioned sharply beside the badges with one bold CTA pill.`;
+      ? `ART DIRECTION 2 — WARM GOLDEN-HOUR LIFESTYLE (SAVE-WORTHY INSTAGRAM PHOTO):
+- Think Kinfolk / Zara Home / KitchenAid organic editorial photography.
+- Bright, sunlit, authentic modern home/kitchen/living scene photographed on natural textures (warm oak, cream linen, travertine marble, lush indoor greenery) with delicious realistic plated food or contextual everyday props and shallow cinematic depth of field.
+- Soft natural window light casting gentle shadows across the product.
+- Minimal, airy, magazine-style typography tucked cleanly into an open quiet corner of the photo — looks effortlessly organic, NOT like a sales ad.`
+      : `ART DIRECTION 3 — BOLD MODERN GRAPHIC POSTER (DESIGN-FORWARD COLOR BLOCK):
+- Think contemporary design agency poster on Instagram / Pinterest — fresh, punchy, collectible.
+- Rich modern color-blocked or sculptural plinth studio set tailored harmoniously to the product (warm cream, terracotta, deep slate, subtle Sanford crimson accent — clean geometric arch or stepped pedestal, crisp studio shadows).
+- Feature 2 to 3 crisp, minimal big-number typographic stats integrated artfully into the layout (NO chunky red circular sticker badges and NO cluttered white text boxes!):
+${topSpecs.length > 0 ? topSpecs.map((s, i) => `  ${i + 1}. ${s}`).join('\n') : '  (Highlight only verified specs from the copy above)'}
+- Clean, balanced, ultra-shareable poster aesthetic.`;
 
   const langDirective = isArabic
-    ? `LANGUAGE & RTL MANDATE (ARABIC):
-- Render all headline, supporting line, and CTA text in clean, natural Arabic (Right-to-Left layout).
-- Use a modern geometric Arabic sans-serif typeface (Cairo / Neo Sans Arabic style).`
+    ? `LANGUAGE & TYPOGRAPHY (ARABIC):
+- Render all text in crisp, natural Arabic (Right-to-Left).
+- Use a refined modern geometric Arabic sans-serif typeface (Cairo / Neo Sans Arabic style).`
     : isDual
-    ? `LANGUAGE MANDATE (DUAL ENGLISH + ARABIC):
-- Display the English copy strictly in "Sharp Sans" font alongside a short, accurate Arabic translation in a clean modern geometric Arabic sans-serif (Cairo / Neo Sans Arabic style). Keep spacing airy and uncluttered.`
-    : `LANGUAGE & FONT MANDATE (ENGLISH — SHARP SANS ONLY):
-- Render ALL text strictly in the "Sharp Sans" font family ONLY ("Sharp Sans Bold" for headline & CTA, "Sharp Sans Medium" / "Sharp Sans Regular" for supporting line & feature badges). ZERO fallback to Arial, Helvetica, Roboto, or generic sans-serif fonts.`;
+    ? `LANGUAGE & TYPOGRAPHY (DUAL ENGLISH + ARABIC):
+- Render English strictly in "Sharp Sans" alongside a concise Arabic translation in a clean modern geometric Arabic sans-serif.`
+    : `LANGUAGE & TYPOGRAPHY (ENGLISH — SHARP SANS ONLY):
+- Render ALL text strictly in the "Sharp Sans" font family ("Sharp Sans Bold" for display headline, "Sharp Sans Medium" / "Sharp Sans Regular" for supporting line and minimal spec numbers). ZERO fallback to Arial, Helvetica, Roboto, or generic sans-serif fonts.`;
 
-  return `Create ONE high-converting social media promotional poster for ${platformName} — ${formatName} (${aspectRatio}, target ${dimensionsLabel}).
+  return `Create ONE scroll-stopping, agency-grade organic social media visual for ${platformName} — ${formatName} (${aspectRatio}, target ${dimensionsLabel}).
 
-PRODUCT REFERENCE:
-- Product: ${productName}
-${modelNumber ? `- Do NOT print model code "${modelNumber}" as graphical text overlay; show only the logo physically molded on the product.` : '- Do NOT print any model code or brand text header overlay; keep only the factory logo physically molded on the product.'}
+PRODUCT (HERO SUBJECT — 100% PHOTOGRAPHIC FIDELITY):
+- Subject: ${cleanHeadline || productName}
+- Preserve the EXACT product geometry, proportions, buttons, handles, finishes, colors, and physically molded factory logo from the uploaded reference photo.
 ${colors ? `- Colours on reference: ${colors}` : ''}
-- Verified Specs: ${topSpecs.join('; ') || 'Use headline & supporting line only'}
 
 ${PRODUCT_ACCURACY_BLOCK}
 
@@ -1469,14 +1488,20 @@ ${conceptDirective}
 
 ${safeZoneRule}
 
-COPY TO RENDER (VERBATIM — DO NOT INVENT EXTRA CLAIMS, PRICES, OR DISCOUNTS):
-- Headline: "${headline.trim()}"
-${supportingLine.trim() ? `- Supporting line: "${supportingLine.trim()}"` : ''}
-${cta.trim() ? `- CTA pill button (Sanford Red #E52414 with white text): "${cta.trim()}"` : ''}
+MINIMAL COPY TO RENDER (EXACT — DO NOT ADD EXTRA WORDS OR CLUTTER):
+- Display Headline: "${cleanHeadline}"
+${cleanSupporting ? `- Short Supporting Line: "${cleanSupporting}"` : ''}
+${cleanTag ? `- Subtle plain text caption tag (NO button, NO pill, NO arrow): "${cleanTag}"` : '- NO footer tag, NO button, NO call-to-action strip.'}
+
+STRICT ANTI-AD / ANTI-BROCHURE RULES (CRITICAL):
+- ABSOLUTELY NO clickable buttons, NO pill buttons, NO ">" chevrons, NO "Shop Now" / "Buy Now" / "Shop at Stores & Online" banners, NO website URLs, NO QR codes, NO prices, NO discount tags.
+- ABSOLUTELY NO oversized "sanford" text logo header at the top and NO model code (e.g. "${modelNumber || 'SF...'}") overlaid anywhere on the graphic. Keep ONLY whatever tiny factory logo is physically printed on the product itself.
+- ABSOLUTELY NO repetitive template look — this visual must feel like a fresh, unique, save-worthy Instagram post crafted by a senior art director.
+- NEVER clip or crop any letter against any edge of the canvas.
 
 ${langDirective}
 
 OUTPUT:
-Generate exactly ONE polished, cohesive social media poster tailored to ${aspectRatio} (${dimensionsLabel}). No watermarks, no outer frames, no mockup phone UI, no placeholder boxes.`;
+Generate exactly ONE complete, edge-to-edge, visually arresting ${aspectRatio} (${dimensionsLabel}) social media image. No mockup phone frame, no outer border, no watermark.`;
 }
 

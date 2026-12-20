@@ -322,7 +322,7 @@ export function SocialStudio() {
   // Creative copy
   const [headline, setHeadline] = useState('');
   const [supportingLine, setSupportingLine] = useState('');
-  const [cta, setCta] = useState('Shop at Sanford Stores & Online');
+  const [cta, setCta] = useState('');
   const [language, setLanguage] = useState<'en' | 'ar' | 'dual'>('en');
 
   // UI state
@@ -387,11 +387,16 @@ export function SocialStudio() {
     setColors(data.colors || '');
     const specs = Array.isArray(data.fullFeatures) ? data.fullFeatures.filter(Boolean) : [];
     setFullFeatures(specs);
-    setHeadline(data.productName || data.modelNumber || 'Featured Product');
-    setSupportingLine(
-      data.tagline || specs.slice(0, 3).join(' · ') || 'Available now at Sanford'
-    );
-    showToast(`Loaded ${data.productName || 'product'}`);
+    // Strip brand name & model code so social poster headline reads like an editorial Instagram post
+    const cleanTitle = (data.productName || '')
+      .replace(/\bsanford\b/gi, '')
+      .replace(/\b[A-Z]{2,4}\d{3,}[A-Z0-9]*\b/gi, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    setHeadline(cleanTitle || data.tagline || 'Featured Product');
+    setSupportingLine(data.tagline || specs.slice(0, 2).join(' · ') || '');
+    setCta('');
+    showToast(`Loaded ${cleanTitle || data.productName || 'product'}`);
   };
 
   const generatePosterCard = async (card: SocialPosterCard, customInstructions?: string) => {
@@ -560,7 +565,7 @@ export function SocialStudio() {
     }
   };
 
-  const captionText = `${headline || productName || 'Product headline'}\n${supportingLine || 'Key specifications'}\n\n${cta}\n\n#Sanford #SmartLiving #HomeEssentials`;
+  const captionText = `${headline || productName || 'Product headline'}${supportingLine ? `\n${supportingLine}` : ''}${cta ? `\n\n${cta}` : ''}\n\n#Sanford #SmartLiving #HomeEssentials`;
 
   const handleCopyCaption = () => {
     navigator.clipboard.writeText(captionText);
@@ -753,12 +758,12 @@ export function SocialStudio() {
             </label>
 
             <label className="flex flex-col gap-1">
-              <span className="text-[12px] text-[var(--color-text-muted)]">Call to action</span>
+              <span className="text-[12px] text-[var(--color-text-muted)]">Tag (optional)</span>
               <input
                 type="text"
                 value={cta}
                 onChange={(e) => setCta(e.target.value)}
-                placeholder="Shop at Sanford Stores & Online"
+                placeholder="No button — plain text only"
                 className="min-h-[44px] h-11 px-3 rounded-[12px] border border-[var(--color-line-strong)] bg-[var(--color-surface)] text-[14px] text-[var(--color-text)] placeholder:text-[var(--color-text-muted)]/70"
               />
             </label>
