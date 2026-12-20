@@ -686,16 +686,32 @@ export function Studio() {
           (platform === 'noon_aplus' && g.slot === 6) ||
           (platform !== 'noon' && platform !== 'noon_aplus' && g.slot === 5);
         if (isColorSlot) {
-          if (!hasMultipleColors && (g.status === 'idle' || g.status === 'skipped')) {
+          const allowSingleColorHighlight =
+            (platform === 'shopify' || !platform) && settings.singleColorSlot5Mode === 'highlight';
+          if (!hasMultipleColors && !allowSingleColorHighlight && (g.status === 'idle' || g.status === 'skipped')) {
             return { ...g, status: 'skipped', selected: false };
-          } else if (hasMultipleColors && g.status === 'skipped') {
-            return { ...g, status: 'idle', selected: true };
+          } else if (!hasMultipleColors && allowSingleColorHighlight && (g.status === 'skipped' || g.status === 'idle')) {
+            return {
+              ...g,
+              status: 'idle',
+              selected: true,
+              theme: 'feature_highlight_extra',
+              slotTitle: 'Key Highlight & Close-Up',
+            };
+          } else if (hasMultipleColors && (g.status === 'skipped' || g.theme === 'feature_highlight_extra')) {
+            return {
+              ...g,
+              status: 'idle',
+              selected: true,
+              theme: 'colors',
+              slotTitle: 'Available Colour Models Only',
+            };
           }
         }
         return g;
       })
     );
-  }, [hasMultipleColors, platform]);
+  }, [hasMultipleColors, platform, settings.singleColorSlot5Mode]);
 
   // Keep Slot 3 & Slot 4 strictly partitioned 50/50 whenever featuresText or platform changes
   useEffect(() => {
@@ -893,8 +909,23 @@ export function Studio() {
     const { all: fullFeatures, part1, part2 } = partitionFeatures(featuresText);
     const targetPlatform = platform || 'shopify';
     const rawSlotSpec = !isPoster && currentSlot ? sanfordSlots.find((s) => s.slot === currentSlot) : undefined;
-    const targetSlotSpec = rawSlotSpec
-      ? applyPartitionToSlot(rawSlotSpec, part1, part2, targetPlatform)
+    const useExtraHighlightSlot5 =
+      !isPoster &&
+      currentSlot === 5 &&
+      !hasMultipleColors &&
+      targetPlatform === 'shopify' &&
+      settings.singleColorSlot5Mode === 'highlight';
+    const baseSlotSpec = useExtraHighlightSlot5 && rawSlotSpec
+      ? {
+          ...rawSlotSpec,
+          theme: 'feature_highlight_extra' as const,
+          title: 'Key Highlight & Close-Up',
+          bannerFeature: rawSlotSpec.bannerFeature || fullFeatures[0] || '',
+          promoBanner: rawSlotSpec.promoBanner || fullFeatures[0] || '',
+        }
+      : rawSlotSpec;
+    const targetSlotSpec = baseSlotSpec
+      ? applyPartitionToSlot(baseSlotSpec, part1, part2, targetPlatform)
       : undefined;
 
     const targetTheme = targetSlotSpec?.theme || existingCard?.theme;
@@ -1138,7 +1169,7 @@ export function Studio() {
       slotsToRun = [1, 2, 3, 4, 5, 6];
     } else {
       slotsToRun = [1, 2, 3, 4, 6];
-      if (hasMultipleColors) {
+      if (hasMultipleColors || (platform === 'shopify' && settings.singleColorSlot5Mode === 'highlight')) {
         slotsToRun.push(5);
         slotsToRun.sort((a, b) => a - b);
       }
@@ -1274,8 +1305,13 @@ export function Studio() {
       return;
     }
 
-    if (slotOrKind === 5 && !hasMultipleColors && platform !== 'noon') {
-      showToast('Slot 5 cannot be generated because this product has only one colour.', 'error');
+    if (
+      slotOrKind === 5 &&
+      !hasMultipleColors &&
+      platform !== 'noon' &&
+      !(platform === 'shopify' && settings.singleColorSlot5Mode === 'highlight')
+    ) {
+      showToast('Slot 5 cannot be generated because this product has only one colour. Switch Single-Color Slot 5 to "Highlight" in More Settings to generate a close-up instead.', 'error');
       return;
     }
 
@@ -1745,8 +1781,10 @@ export function Studio() {
   };
 
   // Calculate status counts & stage index
+  const allowExtraSlot5 =
+    (platform === 'shopify' || !platform) && settings.singleColorSlot5Mode === 'highlight';
   const activeSlots = sanfordSlots.filter(
-    (s) => !(s.slot === 5 && !hasMultipleColors && platform !== 'noon')
+    (s) => !(s.slot === 5 && !hasMultipleColors && !allowExtraSlot5 && platform !== 'noon')
   );
   const totalCount = activeSlots.length;
   const approvedCount = generations.filter(

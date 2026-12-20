@@ -217,6 +217,32 @@ export const StudioBriefPanel: React.FC<StudioBriefPanelProps> = ({
           </div>
         </div>
 
+        {/* BuySanford Visual Style Preset (Shopify) */}
+        {(activePlatform === 'shopify' || !activePlatform) && (
+          <div className="flex flex-col gap-1.5 pt-2 border-t border-track">
+            <span className="text-xs font-bold text-muted uppercase tracking-wider">
+              BuySanford Style
+            </span>
+            <Segmented
+              size="sm"
+              value={settings.sanfordStyle || 'classic_red'}
+              onChange={(val) => onUpdateSettings({ sanfordStyle: val as any })}
+              options={[
+                { value: 'classic_red', label: 'Classic' },
+                { value: 'modern_clean', label: 'Modern' },
+                { value: 'editorial_tech', label: 'Editorial' },
+              ]}
+            />
+            <span className="text-[10px] text-muted leading-snug">
+              {settings.sanfordStyle === 'modern_clean'
+                ? 'SF2450AF style: no bottom banner, 2×2 grid + zoom inset, pink dimensions.'
+                : settings.sanfordStyle === 'editorial_tech'
+                ? 'SF2910GS / SF6671HFN style: product-matched palette, zoom ring, grid dimensions.'
+                : 'SF2722EL / kettle / dryer style: bottom red banner + stacked red badges.'}
+            </span>
+          </div>
+        )}
+
         {/* Quality Segmented Control */}
         <div className="flex flex-col gap-1.5 pt-2 border-t border-track">
           <span className="text-xs font-bold text-muted uppercase tracking-wider">
@@ -289,6 +315,24 @@ export const StudioBriefPanel: React.FC<StudioBriefPanelProps> = ({
                   ]}
                 />
               </div>
+
+              {(activePlatform === 'shopify' || !activePlatform) && (
+                <div className="flex flex-col gap-1">
+                  <span className="text-[11px] font-bold text-muted">Single-Color Slot 5</span>
+                  <Segmented
+                    size="sm"
+                    value={settings.singleColorSlot5Mode || 'skip'}
+                    onChange={(val) => onUpdateSettings({ singleColorSlot5Mode: val as any })}
+                    options={[
+                      { value: 'skip', label: 'Skip' },
+                      { value: 'highlight', label: 'Highlight' },
+                    ]}
+                  />
+                  <span className="text-[10px] text-muted leading-snug">
+                    When only 1 color exists, generate a close-up highlight like SF2450AF-05/06.
+                  </span>
+                </div>
+              )}
             </div>
           )}
         </div>

@@ -86,9 +86,28 @@ export const NO_BRAND_OR_MODEL_RULE = `STRICT RULE - NO BRAND NAME & NO MODEL NU
 - The only branding allowed is whatever factory logo is already physically molded onto the source product in the reference photo.
 - All text added to the image (callouts, headlines, banners, labels) must describe functional features and benefits ONLY.`;
 
+export function splitPointTitleSubtitle(raw: string): { title: string; subtitle: string } {
+  const clean = raw.trim();
+  if (!clean) return { title: '', subtitle: '' };
+  if (clean.includes(':')) {
+    const [head, ...rest] = clean.split(':');
+    return { title: head.trim(), subtitle: rest.join(':').trim() };
+  }
+  const withMatch = clean.match(/^(.+?)\s+(with|for|in)\s+(.+)$/i);
+  if (withMatch && withMatch[1].length >= 4 && withMatch[3].length >= 3) {
+    return { title: withMatch[1].trim(), subtitle: `${withMatch[2]} ${withMatch[3]}`.trim() };
+  }
+  const words = clean.split(/\s+/);
+  if (words.length >= 4) {
+    const cut = Math.min(2, words.length - 2);
+    return { title: words.slice(0, cut).join(' '), subtitle: words.slice(cut).join(' ') };
+  }
+  return { title: clean, subtitle: '' };
+}
+
 export function buildSanfordSlotPrompt(params: {
   productName: string;
-  theme: 'hero' | 'lifestyle' | 'specs_part_1' | 'specs_part_2' | 'colors' | 'size_warranty' | 'poster' | string;
+  theme: 'hero' | 'lifestyle' | 'specs_part_1' | 'specs_part_2' | 'colors' | 'feature_highlight_extra' | 'size_warranty' | 'poster' | string;
   slotTitle: string;
   headline?: string;
   promoBanner?: string;
@@ -109,6 +128,7 @@ export function buildSanfordSlotPrompt(params: {
   colors?: string;
   accentColor?: string;
   background?: string;
+  sanfordStyle?: 'classic_red' | 'modern_clean' | 'editorial_tech';
 }): string {
   const {
     productName,
@@ -133,6 +153,7 @@ export function buildSanfordSlotPrompt(params: {
     colors,
     accentColor,
     background,
+    sanfordStyle = 'classic_red',
   } = params;
 
   // Clean brand name and model number regexes
@@ -397,12 +418,6 @@ ${modelLine}
         ? `  * TOP HEADLINE: Display "${resolvedTopHeadline.toUpperCase()}" in clean, bold, large pure WHITE uppercase typography strictly in "Sharp Sans Bold" font at the top of the image (above or instead of callouts).`
         : '';
 
-      const calloutSection = calloutItems.length > 0
-        ? `  * UPPER AREA SUPPORTING CALLOUTS (MUST DISPLAY ALL ${calloutItems.length} CALLOUT(S) CLEARLY):
-${calloutItems.map((c, i) => `    ${i + 1}. A solid, vibrant RED circular icon badge (#C8281E / #E52414) with a clean white minimalist symbol, beside large, crisp pure WHITE text strictly in "Sharp Sans Bold" font: "${c}".`).join('\n')}
-    - MANDATORY: Render ALL ${calloutItems.length} supporting callout(s) above PLUS the red bottom banner feature (${1 + calloutItems.length} distinct features total on this image). Do NOT omit, drop, or merge any callout. Every line must be large, high-contrast, and effortlessly readable on a mobile phone screen.`
-        : '  * UPPER AREA: Minimalist clean dark atmospheric backdrop without bullet lists or extra spec badges.';
-
       const excludedSection = cleanExcluded.length > 0
         ? `\n- FORBIDDEN DUPLICATES (ASSIGNED EXCLUSIVELY TO THE OTHER FEATURE HIGHLIGHT SLOT):\n  * The following features belong strictly to the OTHER feature slot and MUST NOT appear anywhere on this image (neither in banner, callouts, or annotations):\n    [ ${cleanExcluded.join(' | ')} ]`
         : '';
@@ -411,7 +426,77 @@ ${calloutItems.map((c, i) => `    ${i + 1}. A solid, vibrant RED circular icon b
         ? `  * Do NOT write "${modelNumber}" or any model code/number anywhere on the picture.`
         : `  * Do NOT write any model code or number anywhere on the picture.`;
 
-      specificStyle = `${slotNumLabel} (BUYSANFORD STORE SINGLE-FEATURE FOCUS & MOBILE-FIRST STYLE)
+      const allAssignedPoints = [resolvedBanner, ...calloutItems].filter(Boolean);
+      const formattedPoints = allAssignedPoints.map((pt, idx) => {
+        const { title, subtitle } = splitPointTitleSubtitle(pt);
+        return subtitle
+          ? `    ${idx + 1}. Bold "Sharp Sans Bold" title: "${title}" + lighter "Sharp Sans Regular" subtitle directly underneath: "${subtitle}"`
+          : `    ${idx + 1}. Bold "Sharp Sans Bold" title: "${title}"`;
+      }).join('\n');
+
+      if (sanfordStyle === 'modern_clean') {
+        specificStyle = isPart1
+          ? `${slotNumLabel} (BUYSANFORD MODERN CLEAN STYLE — PATTERNED AFTER SF2450AF-03)
+- NO RED BOTTOM BANNER: Do NOT draw a full-width red strip along the bottom edge.
+- LEFT-COLUMN STACKED ICON BADGES (DISPLAY ALL ${allAssignedPoints.length} ASSIGNED POINTS CLEARLY):
+  * Align all ${allAssignedPoints.length} verified feature rows cleanly down the upper-left side over the dark background, separated by thin crisp white horizontal hairline divider lines:
+${formattedPoints}
+  * Each row has a solid vibrant RED circular icon badge (#E52414) with a crisp white minimalist line icon on the left, paired with high-contrast pure white "Sharp Sans" typography on the right.
+${headlineSection}
+${seriesSection}
+- SCENE & COMPOSITION:
+  * Dark, moody, authentic commercial environment (e.g., sleek dark kitchen/home backdrop) showcasing the product in active realistic use with natural context props.
+  * Product placed prominently lower-right/center so the left-column icons sit over clean dark negative space.
+  * Product must be 100% identical to the uploaded reference photo.
+- STRICT NEGATIVE CONSTRAINTS:
+  * Render ALL ${allAssignedPoints.length} assigned points — do NOT drop, merge, or invent any feature.
+  * ABSOLUTELY NO brand name ("Sanford") text overlay and NO model number (${modelNumber || 'SF...'}).
+${modelLine}
+  * STRICT "Sharp Sans" font family ONLY (bold title + lighter regular subtitle).
+${excludedSection}`
+          : `${slotNumLabel} (BUYSANFORD MODERN CLEAN 2×2 GRID STYLE — PATTERNED AFTER SF2450AF-04)
+- NO RED BOTTOM BANNER: Do NOT draw a full-width red strip along the bottom edge.
+- TOP 2×2 ICON GRID (DISPLAY ALL ${allAssignedPoints.length} ASSIGNED POINTS CLEARLY):
+  * Across the top band over pure black/deep charcoal negative space, arrange all ${allAssignedPoints.length} verified points in a crisp 2-column × 2-row grid with subtle thin vertical hairline dividers between the left and right columns:
+${formattedPoints}
+  * Each grid cell has a solid vibrant RED circular icon badge (#E52414) with a crisp white minimalist icon, paired with high-contrast white "Sharp Sans Bold" title + lighter "Sharp Sans Regular" subtitle.
+${headlineSection}
+${seriesSection}
+- VISUAL DETAIL INSET & SCENE:
+  * Dramatic pure black / deep charcoal commercial studio lighting showing the product dynamically in the lower-right/center.
+  * On the lower-left side, include one clean rounded-rectangle zoom-in/detail inset highlighting a real visible component or active action on the product, with a small rounded red pill caption matching the primary verified feature ("${resolvedBanner || allAssignedPoints[0] || ''}").
+  * Keep every physical component 100% faithful to the uploaded reference photo (never invent hidden displays or extra parts).
+- STRICT NEGATIVE CONSTRAINTS:
+  * Render ALL ${allAssignedPoints.length} assigned points — do NOT drop, merge, or invent any feature.
+  * ABSOLUTELY NO brand name ("Sanford") text overlay and NO model number (${modelNumber || 'SF...'}).
+${modelLine}
+  * STRICT "Sharp Sans" font family ONLY (bold title + lighter regular subtitle).
+${excludedSection}`;
+      } else if (sanfordStyle === 'editorial_tech') {
+        const accentNote = accentColor && accentColor !== 'Auto'
+          ? `Use ${accentColor} as the restrained single accent color (icons, circular inset border, subtle highlights).`
+          : 'Auto-match ONE restrained accent color directly to the product finish/LED glow (e.g., warm sand/beige tone for white/cream products, or vibrant green/cyan/amber on dark charcoal for modern tech appliances).';
+        specificStyle = `${slotNumLabel} (BUYSANFORD EDITORIAL / TECH ACCENT STYLE — PATTERNED AFTER SF2910GS & SF6671HFN)
+- NO RED BOTTOM BANNER AND NO HEAVY RED BOXES: Match the product's own refined design language instead of generic red banners.
+- COLOR PALETTE & ATMOSPHERE:
+  * ${accentNote}
+  * Clean editorial backdrop matching the product's mood (warm minimal studio gradient for light/home products, or dramatic dark charcoal studio surface for tech/cooling/personal-care gadgets).
+${headlineSection}
+${seriesSection}
+- TYPOGRAPHIC CALLOUTS & DETAIL INSET (DISPLAY ALL ${allAssignedPoints.length} ASSIGNED POINTS CLEARLY):
+  * Present all ${allAssignedPoints.length} verified feature points using clean, modern typographic callouts (large bold numeric metric/title + lighter "Sharp Sans Regular" subtitle, with crisp minimalist accent-colored circular badges where appropriate):
+${formattedPoints}
+  * Include one sleek circular or rounded-rectangle zoom-in inset (accent-colored thin ring + crisp dashed pointer line pointing strictly to the matching real component) when helpful.
+- PRODUCT FIDELITY:
+  * Product must be large, sharp, hero-lit, and 100% identical to the uploaded reference photo.
+- STRICT NEGATIVE CONSTRAINTS:
+  * Render ALL ${allAssignedPoints.length} assigned points — do NOT drop, merge, or invent any feature.
+  * ABSOLUTELY NO brand name ("Sanford") text overlay and NO model number (${modelNumber || 'SF...'}).
+${modelLine}
+  * STRICT "Sharp Sans" font family ONLY (bold title + lighter regular subtitle).
+${excludedSection}`;
+      } else {
+        specificStyle = `${slotNumLabel} (BUYSANFORD CLASSIC RED STORE STYLE — PATTERNED AFTER SF2722EL / SF1869EK / SF9678HD / SF6669MFN)
 - MANDATORY FULL-WIDTH SOLID RED BOTTOM BANNER:
   * Across the very bottom of the canvas spanning 100% edge-to-edge, render a solid, vibrant RED banner strip (#C8281E / #E52414).
   * Inside this red banner: display ONLY the Banner Feature text in large, bold, clean pure WHITE sans-serif typography strictly in "Sharp Sans Bold" font:
@@ -419,9 +504,18 @@ ${calloutItems.map((c, i) => `    ${i + 1}. A solid, vibrant RED circular icon b
   * CRITICAL FORBIDDEN RULE: NEVER put the product name (e.g. "Air Fryer"), product category, or brand ("Sanford") inside the red banner. The banner is EXCLUSIVELY for the single key feature/benefit.
   * OVERLAPPING ICON CIRCLE (LEFT END): A large pure WHITE circular badge with a thick solid RED outer ring overlaps the left end of the banner. Inside this white circle, place exactly ONE clean, simple, minimalist BLACK line icon that directly matches and illustrates "${resolvedBanner}".
 
-- UPPER AREA (HEADLINE & CALLOUTS):
+- UPPER AREA (HEADLINE & STACKED CALLOUTS WITH HAIRLINE DIVIDERS):
 ${headlineSection}
-${calloutSection}
+${calloutItems.length > 0
+  ? `  * UPPER-LEFT SUPPORTING CALLOUTS (MUST DISPLAY ALL ${calloutItems.length} CALLOUT(S) WITH THIN HORIZONTAL HAIRLINE DIVIDERS):
+${calloutItems.map((c, i) => {
+  const { title, subtitle } = splitPointTitleSubtitle(c);
+  const label = subtitle ? `"${title}" (Sharp Sans Bold) + "${subtitle}" underneath (Sharp Sans Regular)` : `"${title}" (Sharp Sans Bold)`;
+  return `    ${i + 1}. A solid, vibrant RED circular icon badge (#C8281E / #E52414) with a clean white minimalist symbol, beside crisp pure WHITE text: ${label}.`;
+}).join('\n')}
+    - Separate stacked rows with delicate thin white horizontal hairline dividers.
+    - MANDATORY: Render ALL ${calloutItems.length} supporting callout(s) above PLUS the red bottom banner feature (${1 + calloutItems.length} distinct features total on this image). Do NOT omit, drop, or merge any callout.`
+  : '  * UPPER AREA: Minimalist clean dark atmospheric backdrop without bullet lists or extra spec badges.'}
 ${seriesSection}
 
 - BACKGROUND & ATMOSPHERE:
@@ -440,6 +534,7 @@ ${modelLine}
   * The two feature images never repeat the same feature.
   * STRICT SHOPIFY FONT ENFORCEMENT: ALL text (banner, callouts, headline) MUST render exclusively in "Sharp Sans" (NO Arial, Helvetica, Roboto, or generic sans-serif fallback).
 ${excludedSection}`;
+      }
       break;
     }
 
@@ -463,12 +558,29 @@ ${bannerSection ? bannerSection + '\n' : ''}- STRICT SHOPIFY FONT REQUIREMENT: A
       break;
     }
 
+    case 'feature_highlight_extra': {
+      const heroHighlight = cleanBanner || cleanPromoBanner || cleanedFeatures[0] || '';
+      const highlightLabel = heroHighlight || 'Built for Everyday Convenience';
+      specificStyle = `SLOT 5: SINGLE-COLOR CLOSE-UP & KEY HIGHLIGHT SHOWCASE (PATTERNED AFTER BUYSANFORD SF2450AF-05 & SF2450AF-06)
+- PURPOSE: Because this product comes in a single colour finish, showcase a dramatic close-up / contextual highlight instead of fake color variants.
+- COMPOSITION:
+  * Zoomed-in commercial studio or warm authentic setting highlighting the product's defining physical detail (controls, finish, capacity/scale, or window/nozzle).
+  * Clean rounded inset close-up crop on the left showing the product's key physical feature with a crisp rounded red pill caption (${sanfordStyle === 'editorial_tech' ? 'accent-colored pill caption' : 'solid red pill caption'}): "${highlightLabel}".
+  * Subtle clean secondary typography in "Sharp Sans" highlighting the verified specification only — NO bullet list spam, NO unverified claims.
+- STRICT CONSTRAINTS:
+  * DO NOT invent fake color variants. Keep the exact single colour from the reference photo.
+  * ABSOLUTELY NO brand name ("Sanford") text overlay and NO model number.
+  * STRICT "Sharp Sans" font family ONLY.`;
+      break;
+    }
+
     case 'size_warranty':
     case 'infographic': {
       const { height, width, depth } = parseDimensionMeasurements(dimensions);
       const cleanWarranty = warranty ? cleanText(warranty) : '';
       const durationMatch = cleanWarranty ? cleanWarranty.match(/(\d+\s*(?:year|month|yr)s?)/i) : null;
       const topRibbonText = durationMatch ? durationMatch[1].toUpperCase() : (cleanWarranty ? cleanWarranty.toUpperCase() : '1 YEAR');
+      const isEditorialDim = sanfordStyle === 'editorial_tech';
 
       const warrantyBadgeSection = cleanWarranty
         ? `- TOP-RIGHT WARRANTY BADGE (EXACT SANFORD DUAL-RIBBON BANNER WITH EXCLUSIVE SHARP SANS FONT):
@@ -482,29 +594,33 @@ ${bannerSection ? bannerSection + '\n' : ''}- STRICT SHOPIFY FONT REQUIREMENT: A
 
       specificStyle = `SLOT 6: UNIT DIMENSION & WARRANTY ONLY (EXACT BUYSANFORD STYLE)
 - BACKGROUND & COMPOSITION:
-  * Soft, pale warm pastel background with a delicate peach/pink tint (#FDEFEF to #FADBD8, matching BuySanford specification artwork).
+  * ${isEditorialDim
+    ? 'Subtle squared-grid editorial studio background matching the product palette (warm beige grid for light/cream products, or deep charcoal grid for dark/tech appliances — matching SF2910GS & SF6671HFN).'
+    : 'Soft, pale warm pastel background with a delicate blush peach/pink tint (#FDEFEF to #FADBD8, matching BuySanford specification artwork SF2450AF-07 / SF2722EL-06 / SF1869EK-07).'}
   * Flat studio surface horizon line where the product stands upright in the center with a realistic soft floor contact shadow.
   * Flawless centered product facing forward.
 
 - TOP-LEFT HEADING (EXCLUSIVE SHARP SANS FONT):
-  * In the top-left corner, display clean, modest-sized header text strictly in "Sharp Sans Bold" font ONLY (dark charcoal/black): "Unit Dimension".
+  * In the top-left corner, display clean, modest-sized header text strictly in "Sharp Sans Regular" / "Sharp Sans Medium" font (${isEditorialDim ? 'crisp pure white text' : 'dark charcoal/black'}): "Unit Dimension".
   * Clean, elegant geometric typography with generous margins from the edges (never Arial, Helvetica, or Roboto).
 
 ${warrantyBadgeSection}
 
-- DIMENSION ARROWS & CALLOUT LABELS (EXACT CRIMSON RED ARROWS & EXCLUSIVE SHARP SANS FONT):
-  * Dimension arrows MUST be crisp, thin double-ended arrows in bright CRIMSON RED (<───────>) with solid red triangular arrowheads on both ends.
-${height ? `  * Height callout annotation: A vertical double-ended crimson red arrow along the right side of the product with dark legible text strictly in "Sharp Sans Bold" / "Sharp Sans Medium" font: "${height}".` : ''}
-${width ? `  * Width callout annotation: A horizontal double-ended crimson red arrow beneath the product base with dark legible text strictly in "Sharp Sans Bold" / "Sharp Sans Medium" font: "${width}".` : ''}
-${depth ? `  * Depth callout annotation: An angled perspective double-ended crimson red arrow showing product depth/thickness with dark legible text strictly in "Sharp Sans Bold" / "Sharp Sans Medium" font: "${depth}".` : ''}
+- DIMENSION ARROWS & CALLOUT LABELS (${isEditorialDim ? 'MINIMALIST MATCHING LINES' : 'EXACT CRIMSON RED ARROWS'} & EXCLUSIVE SHARP SANS FONT):
+  * ${isEditorialDim
+    ? 'Crisp thin straight dimension lines with end-caps in white (on beige) or subtle product-matched accent color (on dark charcoal).'
+    : 'Dimension arrows MUST be crisp, thin double-ended arrows in bright CRIMSON RED (<───────>) with solid red triangular arrowheads on both ends.'}
+${height ? `  * Height callout annotation: A vertical double-ended arrow along the side of the product with crisp light/regular legible text strictly in "Sharp Sans Regular" / "Sharp Sans Medium" font: "${height}".` : ''}
+${width ? `  * Width callout annotation: A horizontal double-ended arrow beneath the product base with crisp light/regular legible text strictly in "Sharp Sans Regular" / "Sharp Sans Medium" font: "${width}".` : ''}
+${depth ? `  * Depth callout annotation: An angled perspective double-ended arrow showing product depth/thickness with crisp light/regular legible text strictly in "Sharp Sans Regular" / "Sharp Sans Medium" font: "${depth}".` : ''}
   * Copy every measurement number and unit EXACTLY as supplied above — NEVER alter, round, estimate, or invent any number.
-  * Every measurement number and unit MUST render exclusively in clean, dark "Sharp Sans" — never Arial, Helvetica, Roboto, or monospace fallback.
+  * Every measurement number and unit MUST render exclusively in clean ${isEditorialDim ? 'white' : 'dark'} "Sharp Sans" — never Arial, Helvetica, Roboto, or monospace fallback.
 
 - STRICT NEGATIVE RULES (CRITICAL):
   * STRICTLY NO PRODUCT WEIGHT. Absolutely NO "Unit Weight", NO "Package Weight", NO "225g", NO "305g", NO weight icons, NO scales.
   * STRICTLY NO "WHAT'S IN THE BOX". Absolutely NO box contents, NO USB cables, NO user manual drawings, NO accessories, NO inset boxes.
   * STRICTLY NO BRAND NAME AND NO MODEL NUMBER TEXT ON THE IMAGE.
-  * The image must contain ONLY: the centered product, "Unit Dimension" in top left (in Sharp Sans font), ${cleanWarranty ? `the red/navy ribbon "${topRibbonText} SERVICE WARRANTY" badge in top right (in Sharp Sans font)` : 'no warranty badge'}, and the crimson red dimension arrows (<--->) with measurements (in Sharp Sans font).`;
+  * The image must contain ONLY: the centered product, "Unit Dimension" in top left (in Sharp Sans font), ${cleanWarranty ? `the red/navy ribbon "${topRibbonText} SERVICE WARRANTY" badge in top right (in Sharp Sans font)` : 'no warranty badge'}, and the clean dimension arrows with exact measurements (in Sharp Sans font).`;
       break;
     }
 

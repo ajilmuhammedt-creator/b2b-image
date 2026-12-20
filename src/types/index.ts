@@ -57,6 +57,8 @@ export type NoonAPlusModuleType =
 
 export type NoonAPlusLanguage = 'en' | 'ar' | 'both';
 
+export type BuySanfordStylePreset = 'classic_red' | 'modern_clean' | 'editorial_tech';
+
 export interface StudioSettings {
   model: 'gpt-image-2.5-sunburst' | 'gpt-image-2.5-flare';
   quality: 'low' | 'medium' | 'high' | 'xhigh' | 'max';
@@ -67,6 +69,8 @@ export interface StudioSettings {
   imagesPerRun?: number; // 1 to 6
   background?: 'white' | 'pale tint';
   platform?: EcommercePlatform | null;
+  sanfordStyle?: BuySanfordStylePreset;
+  singleColorSlot5Mode?: 'skip' | 'highlight';
   amazonFormat?: AmazonFormat;
   amazonResolution?: string;
   amazonValidateCategory?: string;
@@ -81,6 +85,7 @@ export type SanfordTheme =
   | 'specs_part_1'
   | 'specs_part_2'
   | 'colors'
+  | 'feature_highlight_extra'
   | 'size_warranty'
   | 'poster'
   | 'aplus_standard_banner'
