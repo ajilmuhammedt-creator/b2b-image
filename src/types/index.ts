@@ -162,6 +162,14 @@ export interface GenerationItem {
   }>;
 }
 
+export interface StructuredDimensions {
+  heightMm: number | null;
+  widthMm: number | null;
+  depthMm: number | null;
+  sourceText?: string;
+  confidence?: 'high' | 'low';
+}
+
 export interface CatalogueParsedData {
   productName: string;
   modelNumber: string;
@@ -169,6 +177,10 @@ export interface CatalogueParsedData {
   tagline: string;
   seriesName?: string;
   fullFeatures: string[];
+  unitDimensions?: StructuredDimensions;
+  packageDimensions?: StructuredDimensions;
+  unitWeight?: string;
+  packageWeight?: string;
   dimensions?: string;
   weight?: string;
   whatsInTheBox?: string[];
@@ -189,6 +201,8 @@ export interface ProjectData {
   features: string[];
   colors?: string;
   dimensions?: string;
+  unit_dimensions?: StructuredDimensions;
+  package_dimensions?: StructuredDimensions;
   weight?: string;
   whats_in_the_box?: string[];
   warranty?: string;

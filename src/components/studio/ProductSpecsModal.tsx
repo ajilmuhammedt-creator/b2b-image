@@ -7,6 +7,8 @@ import { resizeImageToMax2048, validateUploadFile } from '../../lib/imageProcess
 import { Image as ImageIcon, Check, AlertTriangle, Sparkles, Layers } from 'lucide-react';
 import type { SanfordSlotSpec } from '../../types';
 import { isDuplicateFeature, findFeatureHighlightDuplicate } from '../../lib/featureDeduplication';
+import type { StructuredDimensions } from '../../lib/dimensionHelper';
+import { UnitDimensionsInput } from './UnitDimensionsInput';
 
 interface ProductSpecsModalProps {
   isOpen: boolean;
@@ -25,6 +27,9 @@ interface ProductSpecsModalProps {
   setColors: (colors: string) => void;
   dimensions: string;
   setDimensions: (dim: string) => void;
+  unitDimensions?: StructuredDimensions;
+  setUnitDimensions?: (dims: StructuredDimensions) => void;
+  packageDimensions?: StructuredDimensions;
   warranty: string;
   setWarranty: (w: string) => void;
   sourceImage: {
@@ -54,6 +59,9 @@ export const ProductSpecsModal: React.FC<ProductSpecsModalProps> = ({
   setColors,
   dimensions,
   setDimensions,
+  unitDimensions,
+  setUnitDimensions,
+  packageDimensions,
   warranty,
   setWarranty,
   sourceImage,
@@ -91,7 +99,7 @@ export const ProductSpecsModal: React.FC<ProductSpecsModalProps> = ({
     if (!onUpdateSlotField) return;
     const lines = featuresText
       .split('\n')
-      .map((l) => l.replace(/^[-•*#\d.]+\s*/, '').trim())
+      .map((l) => l.replace(/^\s*(?:[-•*#]+|\d+[.)](?=\s))\s*/, '').trim())
       .filter(Boolean);
     const seen = new Set<string>();
     const cleanList: string[] = [];
@@ -106,6 +114,17 @@ export const ProductSpecsModal: React.FC<ProductSpecsModalProps> = ({
     const chosen: string[] = [];
     const isAlreadyChosen = (cand: string) => chosen.some((c) => isDuplicateFeature(cand, c));
 
+    const shortenToWordLimit = (text: string, maxLen: number): string => {
+      const trimmed = text.trim();
+      if (trimmed.length <= maxLen) return trimmed;
+      const sliced = trimmed.slice(0, maxLen);
+      const lastSpace = sliced.lastIndexOf(' ');
+      if (lastSpace >= Math.floor(maxLen * 0.5)) {
+        return sliced.slice(0, lastSpace).replace(/[,:;.\-]+$/, '').trim();
+      }
+      return '';
+    };
+
     const pickNext = (maxLen: number): string => {
       for (const item of cleanList) {
         if (item.length <= maxLen && !isAlreadyChosen(item)) {
@@ -113,15 +132,31 @@ export const ProductSpecsModal: React.FC<ProductSpecsModalProps> = ({
           return item;
         }
       }
+      for (const item of cleanList) {
+        if (isAlreadyChosen(item)) continue;
+        const head = item.split(/[:;,]/)[0]?.trim() || '';
+        if (head && head.length >= 4 && head.length <= maxLen && !isAlreadyChosen(head)) {
+          chosen.push(head);
+          return head;
+        }
+      }
+      for (const item of cleanList) {
+        if (isAlreadyChosen(item)) continue;
+        const shortened = shortenToWordLimit(item, maxLen);
+        if (shortened && !isAlreadyChosen(shortened)) {
+          chosen.push(shortened);
+          return shortened;
+        }
+      }
       return '';
     };
 
-    onUpdateSlotField(3, 'bannerFeature', pickNext(30));
-    onUpdateSlotField(4, 'bannerFeature', pickNext(30));
-    onUpdateSlotField(3, 'callout1', pickNext(25));
-    onUpdateSlotField(3, 'callout2', pickNext(25));
-    onUpdateSlotField(4, 'callout1', pickNext(25));
-    onUpdateSlotField(4, 'callout2', pickNext(25));
+    onUpdateSlotField(3, 'bannerFeature', pickNext(36));
+    onUpdateSlotField(3, 'callout1', pickNext(32));
+    onUpdateSlotField(3, 'callout2', pickNext(32));
+    onUpdateSlotField(4, 'bannerFeature', pickNext(36));
+    onUpdateSlotField(4, 'callout1', pickNext(32));
+    onUpdateSlotField(4, 'callout2', pickNext(32));
   };
 
   return (
@@ -255,7 +290,7 @@ export const ProductSpecsModal: React.FC<ProductSpecsModalProps> = ({
             </div>
 
             <p className="text-2xs text-muted">
-              Each feature image sells <strong>ONE main feature</strong> in the red bottom banner with at most <strong>2 large callouts</strong>. Long bulleted spec lists are removed for crystal-clear readability on phones.
+              Slot 3 and Slot 4 each show <strong>3 distinct features</strong>: 1 main feature in the red bottom banner + 2 large supporting callouts (6 unique features total, zero duplicates).
             </p>
 
             {/* Duplicate Feature Inline Warning */}
@@ -278,19 +313,19 @@ export const ProductSpecsModal: React.FC<ProductSpecsModalProps> = ({
                   </span>
                 </div>
 
-                {/* Banner Feature */}
+                {/* Feature 1: Banner Feature */}
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="text-[11px] font-bold text-ink">
-                      Banner Feature <span className="text-brand">*</span>
+                      Feature 1 · Banner <span className="text-brand">*</span>
                     </label>
                     <span className="text-[10px] text-muted font-mono">
-                      {(slot3.bannerFeature || '').length}/30
+                      {(slot3.bannerFeature || '').length}/40
                     </span>
                   </div>
                   <input
                     type="text"
-                    maxLength={30}
+                    maxLength={40}
                     value={slot3.bannerFeature || ''}
                     onChange={(e) => onUpdateSlotField?.(3, 'bannerFeature', e.target.value)}
                     placeholder="e.g. 4L Capacity"
@@ -301,42 +336,42 @@ export const ProductSpecsModal: React.FC<ProductSpecsModalProps> = ({
                   </span>
                 </div>
 
-                {/* Supporting Callout 1 */}
+                {/* Feature 2: Supporting Callout 1 */}
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="text-[11px] font-medium text-ink">
-                      Supporting Callout 1 (Optional)
+                      Feature 2 · Callout 1
                     </label>
                     <span className="text-[10px] text-muted font-mono">
-                      {(slot3.callout1 || '').length}/25
+                      {(slot3.callout1 || '').length}/35
                     </span>
                   </div>
                   <input
                     type="text"
-                    maxLength={25}
+                    maxLength={35}
                     value={slot3.callout1 || ''}
                     onChange={(e) => onUpdateSlotField?.(3, 'callout1', e.target.value)}
-                    placeholder="e.g. Digital Display"
+                    placeholder="e.g. 10 Cooking Modes"
                     className="w-full px-2.5 py-1.5 bg-surface border border-border rounded-lg text-xs text-ink placeholder-muted focus:outline-none focus:ring-1 focus:ring-brand"
                   />
                 </div>
 
-                {/* Supporting Callout 2 */}
+                {/* Feature 3: Supporting Callout 2 */}
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="text-[11px] font-medium text-ink">
-                      Supporting Callout 2 (Optional)
+                      Feature 3 · Callout 2
                     </label>
                     <span className="text-[10px] text-muted font-mono">
-                      {(slot3.callout2 || '').length}/25
+                      {(slot3.callout2 || '').length}/35
                     </span>
                   </div>
                   <input
                     type="text"
-                    maxLength={25}
+                    maxLength={35}
                     value={slot3.callout2 || ''}
                     onChange={(e) => onUpdateSlotField?.(3, 'callout2', e.target.value)}
-                    placeholder="e.g. 1500W Powerful Motor"
+                    placeholder="e.g. 60-Minute Timer"
                     className="w-full px-2.5 py-1.5 bg-surface border border-border rounded-lg text-xs text-ink placeholder-muted focus:outline-none focus:ring-1 focus:ring-brand"
                   />
                 </div>
@@ -373,22 +408,22 @@ export const ProductSpecsModal: React.FC<ProductSpecsModalProps> = ({
                   </span>
                 </div>
 
-                {/* Banner Feature */}
+                {/* Feature 1: Banner Feature */}
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="text-[11px] font-bold text-ink">
-                      Banner Feature <span className="text-brand">*</span>
+                      Feature 1 · Banner <span className="text-brand">*</span>
                     </label>
                     <span className="text-[10px] text-muted font-mono">
-                      {(slot4.bannerFeature || '').length}/30
+                      {(slot4.bannerFeature || '').length}/40
                     </span>
                   </div>
                   <input
                     type="text"
-                    maxLength={30}
+                    maxLength={40}
                     value={slot4.bannerFeature || ''}
                     onChange={(e) => onUpdateSlotField?.(4, 'bannerFeature', e.target.value)}
-                    placeholder="e.g. 30-Minute Timer"
+                    placeholder="e.g. Digital Touch Control Panel"
                     className="w-full px-2.5 py-1.5 bg-surface border border-border rounded-lg text-xs text-ink placeholder-muted focus:outline-none focus:ring-1 focus:ring-brand font-medium"
                   />
                   <span className="text-[10px] text-muted block mt-0.5">
@@ -396,42 +431,42 @@ export const ProductSpecsModal: React.FC<ProductSpecsModalProps> = ({
                   </span>
                 </div>
 
-                {/* Supporting Callout 1 */}
+                {/* Feature 2: Supporting Callout 1 */}
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="text-[11px] font-medium text-ink">
-                      Supporting Callout 1 (Optional)
+                      Feature 2 · Callout 1
                     </label>
                     <span className="text-[10px] text-muted font-mono">
-                      {(slot4.callout1 || '').length}/25
+                      {(slot4.callout1 || '').length}/35
                     </span>
                   </div>
                   <input
                     type="text"
-                    maxLength={25}
+                    maxLength={35}
                     value={slot4.callout1 || ''}
                     onChange={(e) => onUpdateSlotField?.(4, 'callout1', e.target.value)}
-                    placeholder="e.g. Non-Stick Basket"
+                    placeholder="e.g. 1400W High-Quality Heating"
                     className="w-full px-2.5 py-1.5 bg-surface border border-border rounded-lg text-xs text-ink placeholder-muted focus:outline-none focus:ring-1 focus:ring-brand"
                   />
                 </div>
 
-                {/* Supporting Callout 2 */}
+                {/* Feature 3: Supporting Callout 2 */}
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="text-[11px] font-medium text-ink">
-                      Supporting Callout 2 (Optional)
+                      Feature 3 · Callout 2
                     </label>
                     <span className="text-[10px] text-muted font-mono">
-                      {(slot4.callout2 || '').length}/25
+                      {(slot4.callout2 || '').length}/35
                     </span>
                   </div>
                   <input
                     type="text"
-                    maxLength={25}
+                    maxLength={35}
                     value={slot4.callout2 || ''}
                     onChange={(e) => onUpdateSlotField?.(4, 'callout2', e.target.value)}
-                    placeholder="e.g. Overheat Protection"
+                    placeholder="e.g. 60°C to 200°C Adjustable"
                     className="w-full px-2.5 py-1.5 bg-surface border border-border rounded-lg text-xs text-ink placeholder-muted focus:outline-none focus:ring-1 focus:ring-brand"
                   />
                 </div>
@@ -477,7 +512,7 @@ export const ProductSpecsModal: React.FC<ProductSpecsModalProps> = ({
         </div>
 
         {/* Additional Specs Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <Field
               label="Available Colors"
@@ -492,15 +527,6 @@ export const ProductSpecsModal: React.FC<ProductSpecsModalProps> = ({
 
           <div>
             <Field
-              label="Dimensions"
-              value={dimensions}
-              onChange={(e) => setDimensions(e.target.value)}
-              placeholder="e.g. 420 × 210 × 510 mm"
-            />
-          </div>
-
-          <div>
-            <Field
               label="Warranty"
               value={warranty}
               onChange={(e) => setWarranty(e.target.value)}
@@ -508,6 +534,18 @@ export const ProductSpecsModal: React.FC<ProductSpecsModalProps> = ({
             />
           </div>
         </div>
+
+        {/* Manual Unit Dimensions — 3 Dedicated Slots for Slot 6 */}
+        <UnitDimensionsInput
+          dimensions={dimensions}
+          unitDimensions={unitDimensions}
+          packageDimensions={packageDimensions}
+          variant="full"
+          onChange={(formatted, nextUnit) => {
+            setDimensions(formatted);
+            setUnitDimensions?.(nextUnit);
+          }}
+        />
       </div>
     </Dialog>
   );

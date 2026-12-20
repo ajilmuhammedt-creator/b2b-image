@@ -1,24 +1,49 @@
 import { isDuplicateFeature } from './featureDeduplication.js';
 
 export function parseDimensionMeasurements(dimStr?: string): { height: string; width: string; depth: string } {
-  if (!dimStr) return { height: '197mm', width: '78mm', depth: '57mm' };
-  const matches = dimStr.match(/(\d+(?:\.\d+)?\s*(?:mm|cm|in|inch|inches)?)/gi);
+  if (!dimStr || !dimStr.trim()) return { height: '', width: '', depth: '' };
+
+  const clean = dimStr.trim();
+  const unit = clean.toLowerCase().includes('cm') ? 'cm' : 'mm';
+
+  // 1. Look for explicit (W), (D), (H) or (Width), (Depth), (Height) tags
+  const wMatch =
+    clean.match(/(\d+(?:\.\d+)?)\s*(?:mm|cm|in|inch|inches)?\s*\((?:W|width)\)/i) ||
+    clean.match(/\((?:W|width)\)\s*(\d+(?:\.\d+)?)/i) ||
+    clean.match(/\b(?:W|width)\s*[:=]\s*(\d+(?:\.\d+)?)/i);
+
+  const dMatch =
+    clean.match(/(\d+(?:\.\d+)?)\s*(?:mm|cm|in|inch|inches)?\s*\((?:D|depth|T|thickness)\)/i) ||
+    clean.match(/\((?:D|depth|T|thickness)\)\s*(\d+(?:\.\d+)?)/i) ||
+    clean.match(/\b(?:D|depth|thickness)\s*[:=]\s*(\d+(?:\.\d+)?)/i);
+
+  const hMatch =
+    clean.match(/(\d+(?:\.\d+)?)\s*(?:mm|cm|in|inch|inches)?\s*\((?:H|height)\)/i) ||
+    clean.match(/\((?:H|height)\)\s*(\d+(?:\.\d+)?)/i) ||
+    clean.match(/\b(?:H|height)\s*[:=]\s*(\d+(?:\.\d+)?)/i);
+
+  if (wMatch || dMatch || hMatch) {
+    return {
+      width: wMatch ? `${wMatch[1]}${unit}` : '',
+      depth: dMatch ? `${dMatch[1]}${unit}` : '',
+      height: hMatch ? `${hMatch[1]}${unit}` : '',
+    };
+  }
+
+  // 2. Fallback: Parse 3 numbers in standard format without sorting: Width x Depth x Height
+  const matches = clean.match(/(\d+(?:\.\d+)?)/g);
   if (matches && matches.length >= 3) {
     const rawNums = matches.map((m) => parseFloat(m)).filter((n) => !isNaN(n));
     if (rawNums.length >= 3) {
-      const sorted = [...rawNums].sort((a, b) => b - a);
-      const h = sorted[0]; // biggest is usually height
-      const w = sorted[1]; // middle is width
-      const d = sorted[2]; // smallest is depth
-      const unit = dimStr.toLowerCase().includes('cm') ? 'cm' : 'mm';
       return {
-        height: `${h}${unit}`,
-        width: `${w}${unit}`,
-        depth: `${d}${unit}`,
+        width: `${rawNums[0]}${unit}`,
+        depth: `${rawNums[1]}${unit}`,
+        height: `${rawNums[2]}${unit}`,
       };
     }
   }
-  return { height: '197mm', width: '78mm', depth: '57mm' };
+
+  return { height: '', width: '', depth: '' };
 }
 
 export const PRODUCT_ACCURACY_BLOCK = `STRICT CATALOG ADHERENCE & HARDWARE ACCURACY (ZERO HALLUCINATIONS):
@@ -317,28 +342,26 @@ ${modelLine}
       const isPart1 = theme === 'specs_part_1' || theme === 'feature_highlight_1' || slotTitle.includes('1');
       const slotNumLabel = isPart1 ? 'SLOT 3: FEATURE HIGHLIGHT 1' : 'SLOT 4: FEATURE HIGHLIGHT 2';
 
-      // 1. Resolve Banner Feature (required, max 30 characters, e.g. "4L Capacity", "Adjustable Zoom Function")
+      // 1. Resolve Banner Feature (max 40 characters, e.g. "4L Capacity", "Adjustable Zoom Function")
       let resolvedBanner = cleanBanner;
       if (!resolvedBanner) {
-        // Fallback: pick first available feature from cleanedFeatures that isn't the product name or category and fits <= 30 chars
         const nonTitleFeature = cleanedFeatures.find(
-          (f) => f.length <= 30 && f.toLowerCase() !== cleanProductTitle.toLowerCase() && !cleanProductTitle.toLowerCase().includes(f.toLowerCase())
+          (f) => f.length <= 40 && f.toLowerCase() !== cleanProductTitle.toLowerCase() && !cleanProductTitle.toLowerCase().includes(f.toLowerCase())
         );
-        resolvedBanner = nonTitleFeature || (cleanPromoBanner.length <= 30 && cleanPromoBanner.toLowerCase() !== cleanProductTitle.toLowerCase() ? cleanPromoBanner : '');
+        resolvedBanner = nonTitleFeature || (cleanPromoBanner && cleanPromoBanner.length <= 40 && cleanPromoBanner.toLowerCase() !== cleanProductTitle.toLowerCase() ? cleanPromoBanner : '');
       }
 
-      // 2. Resolve Supporting Callouts (at most 2, max 25 chars each, never duplicating banner or each other)
+      // 2. Resolve Supporting Callouts (TARGET: 2 distinct supporting callouts so each slot shows 3 features total)
       const nonDuplicateCandidates = cleanedFeatures.filter(
-        (f) => f.length <= 25 && !isDuplicateFeature(f, resolvedBanner)
+        (f) => f.length <= 35 && !isDuplicateFeature(f, resolvedBanner)
       );
       let resolvedCallout1 = cleanCallout1 || nonDuplicateCandidates[0] || '';
-      let resolvedCallout2 = cleanCallout2 || nonDuplicateCandidates.find((f) => !isDuplicateFeature(f, resolvedCallout1)) || '';
-
       if (isDuplicateFeature(resolvedCallout1, resolvedBanner)) {
-        resolvedCallout1 = '';
+        resolvedCallout1 = nonDuplicateCandidates.find((f) => !isDuplicateFeature(f, resolvedBanner)) || '';
       }
+      let resolvedCallout2 = cleanCallout2 || nonDuplicateCandidates.find((f) => !isDuplicateFeature(f, resolvedBanner) && !isDuplicateFeature(f, resolvedCallout1)) || '';
       if (isDuplicateFeature(resolvedCallout2, resolvedBanner) || isDuplicateFeature(resolvedCallout2, resolvedCallout1)) {
-        resolvedCallout2 = '';
+        resolvedCallout2 = nonDuplicateCandidates.find((f) => !isDuplicateFeature(f, resolvedBanner) && !isDuplicateFeature(f, resolvedCallout1)) || '';
       }
 
       // 3. Resolve Top Headline (optional, max 40 characters, e.g. "FOCUS THE TARGET!")
@@ -365,9 +388,9 @@ ${modelLine}
         : '';
 
       const calloutSection = calloutItems.length > 0
-        ? `  * UPPER AREA SUPPORTING CALLOUTS (AT MOST 2):
+        ? `  * UPPER AREA SUPPORTING CALLOUTS (MUST DISPLAY ALL ${calloutItems.length} CALLOUT(S) CLEARLY):
 ${calloutItems.map((c, i) => `    ${i + 1}. A solid, vibrant RED circular icon badge (#C8281E / #E52414) with a clean white minimalist symbol, beside large, crisp pure WHITE text strictly in "Sharp Sans Bold" font: "${c}".`).join('\n')}
-    - STRICT LIMIT: At most ${calloutItems.length} supporting callout(s). Every line must be large, high-contrast, and effortlessly readable on a mobile phone screen.`
+    - MANDATORY: Render ALL ${calloutItems.length} supporting callout(s) above PLUS the red bottom banner feature (${1 + calloutItems.length} distinct features total on this image). Do NOT omit, drop, or merge any callout. Every line must be large, high-contrast, and effortlessly readable on a mobile phone screen.`
         : '  * UPPER AREA: Minimalist clean dark atmospheric backdrop without bullet lists or extra spec badges.';
 
       const excludedSection = cleanExcluded.length > 0
@@ -401,7 +424,7 @@ ${seriesSection}
 
 - STRICT NEGATIVE CONSTRAINTS (MOBILE-FIRST READABILITY LOCK):
   * NO other text. NO bullet lists, NO small print, NO specification tables, NO multi-row icon stacks.
-  * At most 2 supporting callouts plus the single red bottom banner — every line must be large and readable on a phone.
+  * Display ONLY the ${1 + calloutItems.length} assigned feature(s) (1 red bottom banner + ${calloutItems.length} supporting callout badge(s)) — do NOT skip any assigned callout and do NOT invent extra ones. Every line must be large and readable on a phone.
   * ABSOLUTELY NO BRAND NAME ("Sanford") and NO MODEL NUMBER (${modelNumber || 'SF...'}) written as text overlays.
 ${modelLine}
   * The two feature images never repeat the same feature.
@@ -461,9 +484,10 @@ ${warrantyBadgeSection}
 
 - DIMENSION ARROWS & CALLOUT LABELS (EXACT CRIMSON RED ARROWS & EXCLUSIVE SHARP SANS FONT):
   * Dimension arrows MUST be crisp, thin double-ended arrows in bright CRIMSON RED (<───────>) with solid red triangular arrowheads on both ends.
-  * Height callout annotation: A vertical double-ended crimson red arrow along the right side of the product with dark legible text strictly in "Sharp Sans Bold" / "Sharp Sans Medium" font: "${height}".
-  * Width callout annotation: A horizontal double-ended crimson red arrow beneath the product base with dark legible text strictly in "Sharp Sans Bold" / "Sharp Sans Medium" font: "${width}".
-  * Depth callout annotation: An angled perspective double-ended crimson red arrow showing product depth/thickness with dark legible text strictly in "Sharp Sans Bold" / "Sharp Sans Medium" font: "${depth}".
+${height ? `  * Height callout annotation: A vertical double-ended crimson red arrow along the right side of the product with dark legible text strictly in "Sharp Sans Bold" / "Sharp Sans Medium" font: "${height}".` : ''}
+${width ? `  * Width callout annotation: A horizontal double-ended crimson red arrow beneath the product base with dark legible text strictly in "Sharp Sans Bold" / "Sharp Sans Medium" font: "${width}".` : ''}
+${depth ? `  * Depth callout annotation: An angled perspective double-ended crimson red arrow showing product depth/thickness with dark legible text strictly in "Sharp Sans Bold" / "Sharp Sans Medium" font: "${depth}".` : ''}
+  * Copy every measurement number and unit EXACTLY as supplied above — NEVER alter, round, estimate, or invent any number.
   * Every measurement number and unit MUST render exclusively in clean, dark "Sharp Sans" — never Arial, Helvetica, Roboto, or monospace fallback.
 
 - STRICT NEGATIVE RULES (CRITICAL):
@@ -815,10 +839,11 @@ ${exclusiveListText}
 - BACKGROUND: Clean neutral white technical illustration studio canvas.
 - COMPOSITION: Product centered upright in a clear front or three-quarter view.
 - MEASUREMENT ARROWS & CALLOUTS:
-  * Display accurate dimensions using crimson red double-ended technical dimension arrows (<----->):
-    - Height: ${dims.height} (vertical arrow beside product)
-    - Width: ${dims.width} (horizontal arrow at base)
-    - Depth: ${dims.depth} (angled perspective arrow for depth/thickness)
+  * Display ONLY the exact supplied unit dimensions using crimson red double-ended technical dimension arrows (<----->):
+${dims.height ? `    - Height: ${dims.height} (vertical arrow beside product)` : ''}
+${dims.width ? `    - Width: ${dims.width} (horizontal arrow at base)` : ''}
+${dims.depth ? `    - Depth: ${dims.depth} (angled perspective arrow for depth/thickness)` : ''}
+  * Copy each measurement EXACTLY as supplied. NEVER invent or estimate any dimension.
   * Numbers and millimeter/centimeter units must be crisp and readable in "Sharp Sans Medium" font.
 - WARRANTY BADGE:${hasWarranty ? `\n  * In the top-right corner, place a compact official red seal/ribbon badge: "${warrantyBadgeText}".` : '\n  * No warranty badge (omit warranty claim because not specified in source).'}
 - STRICT PROHIBITED CONTENT:
@@ -1157,14 +1182,20 @@ export function buildNoonAPlusPrompt(params: {
 - MOOD: Warm, inviting, commercial editorial quality.`;
       break;
 
-    case 'dimensions_2400x1200':
+    case 'dimensions_2400x1200': {
+      const dimParts: string[] = [];
+      if (dims.height) dimParts.push(`Height (${dims.height})`);
+      if (dims.width) dimParts.push(`Width (${dims.width})`);
+      if (dims.depth) dimParts.push(`Depth (${dims.depth})`);
+      const dimSummary = dimParts.length > 0 ? dimParts.join(', ') : 'only the exact dimensions provided';
       moduleSpec = `A+ TEMPLATE 05 — PRODUCT DIMENSIONS SPECIFICATION (2400 × 1200 px):
 - COMPOSITION: Upright front or 3/4 angle on neutral light studio canvas.
 - DIMENSION ARROWS:
-  * Crisp crimson red double-ended arrows (<----->) marking Height (${dims.height}), Width (${dims.width}), and Depth (${dims.depth}).
-  * Crisp measurement numbers in mm/cm.
+  * Crisp crimson red double-ended arrows (<----->) marking ${dimSummary}.
+  * Copy exact measurement numbers in mm/cm. NEVER invent or estimate missing values.
 - STRICT NOON A+ RULE: DO NOT display warranty graphics or price badges. Exclude packaging weight and box contents.`;
       break;
+    }
 
     case 'colors_2400x1000':
       moduleSpec = `A+ TEMPLATE 06 — AVAILABLE COLOUR FINISHES (2400 × 1000 px):

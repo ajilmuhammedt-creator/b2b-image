@@ -124,8 +124,8 @@ export function ProductInput({
         catalogueDataUrl = rendered.imageDataUrl;
         extractedText = rendered.extractedText;
       } else if (isImage) {
-        setProcessingStatus('Optimizing image (max 2048px)...');
-        const processedFile = await resizeImageToMax2048(file);
+        setProcessingStatus('Optimizing catalogue image (high-res up to 3000px)...');
+        const processedFile = await resizeImageToMax2048(file, 3000, 2000);
         catalogueDataUrl = await new Promise((resolve) => {
           const reader = new FileReader();
           reader.onload = () => resolve(reader.result as string);

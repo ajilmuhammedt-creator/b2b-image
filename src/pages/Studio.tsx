@@ -32,8 +32,10 @@ import type {
   SanfordSlotSpec,
   CatalogueParsedData,
   EcommercePlatform,
+  StructuredDimensions,
 } from '../types';
 import { isDuplicateFeature } from '../lib/featureDeduplication';
+import { isUnitDimensionsComplete } from '../lib/dimensionHelper';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 
 export const DEFAULT_SHOPIFY_SLOTS: SanfordSlotSpec[] = [
@@ -307,6 +309,8 @@ export function Studio() {
   const [featuresText, setFeaturesText] = useState('');
   const [colors, setColors] = useState('');
   const [dimensions, setDimensions] = useState('');
+  const [unitDimensions, setUnitDimensions] = useState<StructuredDimensions | undefined>(undefined);
+  const [packageDimensions, setPackageDimensions] = useState<StructuredDimensions | undefined>(undefined);
   const [weight, setWeight] = useState('');
   const [whatsInTheBox, setWhatsInTheBox] = useState<string[]>([]);
   const [warranty, setWarranty] = useState('');
@@ -422,7 +426,7 @@ export function Studio() {
     const cleanList: string[] = [];
     const seen = new Set<string>();
     for (const line of lines) {
-      const clean = line.replace(/^[-•*#\d.]+\s*/, '').trim();
+      const clean = line.replace(/^\s*(?:[-•*#]+|\d+[.)](?=\s))\s*/, '').trim();
       if (!clean) continue;
       const key = clean.toLowerCase();
       if (!seen.has(key)) {
@@ -434,11 +438,41 @@ export function Studio() {
     const chosen: string[] = [];
     const isAlreadyChosen = (cand: string) => chosen.some((c) => isDuplicateFeature(cand, c));
 
+    const shortenToWordLimit = (text: string, maxLen: number): string => {
+      const trimmed = text.trim();
+      if (trimmed.length <= maxLen) return trimmed;
+      const sliced = trimmed.slice(0, maxLen);
+      const lastSpace = sliced.lastIndexOf(' ');
+      if (lastSpace >= Math.floor(maxLen * 0.5)) {
+        return sliced.slice(0, lastSpace).replace(/[,:;.\-]+$/, '').trim();
+      }
+      return '';
+    };
+
     const pickNext = (maxLen: number): string => {
+      // 1. Prefer verified specs that already fit within maxLen
       for (const item of cleanList) {
         if (item.length <= maxLen && !isAlreadyChosen(item)) {
           chosen.push(item);
           return item;
+        }
+      }
+      // 2. Fallback: take concise leading phrase before ':' / ',' / ';'
+      for (const item of cleanList) {
+        if (isAlreadyChosen(item)) continue;
+        const head = item.split(/[:;,]/)[0]?.trim() || '';
+        if (head && head.length >= 4 && head.length <= maxLen && !isAlreadyChosen(head)) {
+          chosen.push(head);
+          return head;
+        }
+      }
+      // 3. Final fallback: word-boundary trim so both Slot 3 & Slot 4 get 3 distinct features
+      for (const item of cleanList) {
+        if (isAlreadyChosen(item)) continue;
+        const shortened = shortenToWordLimit(item, maxLen);
+        if (shortened && !isAlreadyChosen(shortened)) {
+          chosen.push(shortened);
+          return shortened;
         }
       }
       return '';
@@ -446,15 +480,15 @@ export function Studio() {
 
     return {
       slot3: {
-        bannerFeature: pickNext(30),
-        callout1: pickNext(25),
-        callout2: pickNext(25),
+        bannerFeature: pickNext(36),
+        callout1: pickNext(32),
+        callout2: pickNext(32),
         topHeadline: '',
       },
       slot4: {
-        bannerFeature: pickNext(30),
-        callout1: pickNext(25),
-        callout2: pickNext(25),
+        bannerFeature: pickNext(36),
+        callout1: pickNext(32),
+        callout2: pickNext(32),
         topHeadline: '',
       },
     };
@@ -697,7 +731,10 @@ export function Studio() {
       setFeaturesText(dedupedAll.join('\n'));
     }
     if (data.colors) setColors(data.colors);
-    if (data.dimensions) setDimensions(data.dimensions);
+    // Keep unit dimensions blank for manual entry so tiny catalogue schematics are never misread
+    setUnitDimensions(undefined);
+    setDimensions('');
+    if (data.packageDimensions) setPackageDimensions(data.packageDimensions);
     if (data.weight) setWeight(data.weight);
     if (data.warranty) setWarranty(data.warranty);
     if (data.whatsInTheBox && data.whatsInTheBox.length > 0) {
@@ -712,7 +749,7 @@ export function Studio() {
           {
             ...slot,
             seriesName: data.seriesName || seriesName,
-            dimensions: data.dimensions,
+            dimensions: slot.theme === 'size_warranty' ? '' : data.dimensions,
             weight: slot.theme === 'size_warranty' ? undefined : data.weight,
             whatsInTheBox: slot.theme === 'size_warranty' ? undefined : data.whatsInTheBox,
             warranty: data.warranty,
@@ -847,6 +884,21 @@ export function Studio() {
       : undefined;
 
     const targetTheme = targetSlotSpec?.theme || existingCard?.theme;
+    if (currentSlot === 6 || targetTheme === 'size_warranty') {
+      if (!isUnitDimensionsComplete(dimensions, unitDimensions)) {
+        setGenerations((prev) =>
+          prev.map((g) =>
+            g.id === cardId
+              ? { ...g, status: 'idle', error: 'Width, Depth, and Height unit dimensions are required.' }
+              : g
+          )
+        );
+        showToast('Cannot generate Slot 6: Width, Depth, and Height unit dimensions are required.', 'error');
+        setIsSpecsModalOpen(true);
+        throw new Error('Slot 6 unit dimensions incomplete');
+      }
+    }
+
     const isSpecPart1 =
       !isPoster &&
       (targetTheme === 'specs_part_1' ||
@@ -1058,6 +1110,14 @@ export function Studio() {
       }
     }
 
+    if (slotsToRun.includes(6) && !isUnitDimensionsComplete(dimensions, unitDimensions)) {
+      setIsGeneratingAll(false);
+      setValidationAttempted(true);
+      setIsSpecsModalOpen(true);
+      showToast('Cannot generate Slot 6: Width, Depth, and Height unit dimensions are required in Edit Specifications.', 'error');
+      return;
+    }
+
     const includePoster = makePoster && platform === 'shopify';
 
     try {
@@ -1174,6 +1234,13 @@ export function Studio() {
       return;
     }
 
+    if (slotOrKind === 6 && !isUnitDimensionsComplete(dimensions, unitDimensions)) {
+      setValidationAttempted(true);
+      setIsSpecsModalOpen(true);
+      showToast('Cannot generate Slot 6: Width, Depth, and Height unit dimensions are required in Edit Specifications.', 'error');
+      return;
+    }
+
     const slotLabel = slotOrKind === 'poster' ? 'Poster' : `Slot ${slotOrKind}`;
     if (customInstructions && customInstructions.trim()) {
       showToast(`Refining ${slotLabel} with: "${customInstructions.trim().slice(0, 45)}..."`);
@@ -1213,6 +1280,14 @@ export function Studio() {
     const selectedCards = generations.filter((g) => g.selected && g.status !== 'skipped');
     if (selectedCards.length === 0) {
       showToast('No slots currently selected. Please check at least one slot to regenerate.', 'error');
+      return;
+    }
+
+    const hasSlot6 = selectedCards.some((g) => g.slot === 6 || g.theme === 'size_warranty');
+    if (hasSlot6 && !isUnitDimensionsComplete(dimensions, unitDimensions)) {
+      setValidationAttempted(true);
+      setIsSpecsModalOpen(true);
+      showToast('Cannot generate Slot 6: Width, Depth, and Height unit dimensions are required in Edit Specifications.', 'error');
       return;
     }
 
@@ -1702,6 +1777,13 @@ export function Studio() {
         onRetrySlot={handleRegenerateSlot}
         onOpenComplianceModal={handleOpenCompliance}
         onDownloadItem={handleDownloadSingleItem}
+        dimensions={dimensions}
+        unitDimensions={unitDimensions}
+        packageDimensions={packageDimensions}
+        onChangeUnitDimensions={(formatted, nextUnit) => {
+          setDimensions(formatted);
+          setUnitDimensions(nextUnit);
+        }}
         approvedCount={approvedCount}
         totalCount={totalCount}
         formatLabel={formatLabel}
@@ -1742,6 +1824,9 @@ export function Studio() {
           setColors={setColors}
           dimensions={dimensions}
           setDimensions={setDimensions}
+          unitDimensions={unitDimensions}
+          setUnitDimensions={setUnitDimensions}
+          packageDimensions={packageDimensions}
           warranty={warranty}
           setWarranty={setWarranty}
           sourceImage={sourceImage}

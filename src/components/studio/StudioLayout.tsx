@@ -4,7 +4,7 @@ import { StudioBriefPanel } from './StudioBriefPanel';
 import { StudioCanvas } from './StudioCanvas';
 import { StudioInspector } from './StudioInspector';
 import { StudioDeliveryFooter } from './StudioDeliveryFooter';
-import type { EcommercePlatform, GenerationItem, SanfordSlotSpec, StudioSettings } from '../../types';
+import type { EcommercePlatform, GenerationItem, SanfordSlotSpec, StudioSettings, StructuredDimensions } from '../../types';
 
 export interface StudioLayoutProps {
   // Header
@@ -45,6 +45,10 @@ export interface StudioLayoutProps {
   onCancelJob?: (id: string) => void;
   onOpenComplianceModal?: (item: GenerationItem) => void;
   onDownloadItem?: (item: GenerationItem) => void;
+  dimensions?: string;
+  unitDimensions?: StructuredDimensions;
+  packageDimensions?: StructuredDimensions;
+  onChangeUnitDimensions?: (formatted: string, nextUnit: StructuredDimensions) => void;
 
   // Delivery Footer
   approvedCount: number;
@@ -93,6 +97,10 @@ export const StudioLayout: React.FC<StudioLayoutProps> = ({
   onCancelJob,
   onOpenComplianceModal,
   onDownloadItem,
+  dimensions,
+  unitDimensions,
+  packageDimensions,
+  onChangeUnitDimensions,
   approvedCount,
   totalCount,
   formatLabel,
@@ -183,6 +191,10 @@ export const StudioLayout: React.FC<StudioLayoutProps> = ({
           onCancelJob={onCancelJob}
           onOpenComplianceModal={onOpenComplianceModal}
           onDownloadItem={onDownloadItem}
+          dimensions={dimensions}
+          unitDimensions={unitDimensions}
+          packageDimensions={packageDimensions}
+          onChangeUnitDimensions={onChangeUnitDimensions}
         />
       </div>
 

@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
 import type { GenerationItem } from '../../types';
+import type { StructuredDimensions } from '../../lib/dimensionHelper';
+import { isUnitDimensionsComplete } from '../../lib/dimensionHelper';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Textarea } from '../ui/Textarea';
+import { UnitDimensionsInput } from './UnitDimensionsInput';
 import {
   Check,
   AlertTriangle,
@@ -28,6 +31,10 @@ interface StudioInspectorProps {
   onCancelJob?: (id: string) => void;
   onOpenComplianceModal?: (item: GenerationItem) => void;
   onDownloadItem?: (item: GenerationItem) => void;
+  dimensions?: string;
+  unitDimensions?: StructuredDimensions;
+  packageDimensions?: StructuredDimensions;
+  onChangeUnitDimensions?: (formatted: string, nextUnit: StructuredDimensions) => void;
 }
 
 export const StudioInspector: React.FC<StudioInspectorProps> = ({
@@ -38,6 +45,10 @@ export const StudioInspector: React.FC<StudioInspectorProps> = ({
   onCancelJob,
   onOpenComplianceModal,
   onDownloadItem,
+  dimensions = '',
+  unitDimensions,
+  packageDimensions,
+  onChangeUnitDimensions,
 }) => {
   const [changeNote, setChangeNote] = useState('');
 
@@ -59,6 +70,12 @@ export const StudioInspector: React.FC<StudioInspectorProps> = ({
   const isFailed = item.status === 'failed';
   const isReview = item.status === 'done' && !isApproved;
   const currentVersion = item.version || 1;
+  const isDimensionSlot =
+    item.kind !== 'poster' &&
+    (item.theme === 'size_warranty' ||
+      item.theme === 'noon_aplus_dimensions' ||
+      (item.slot === 6 && (!item.platform || item.platform === 'shopify' || item.platform === 'amazon')));
+  const isDimsComplete = isUnitDimensionsComplete(dimensions, unitDimensions);
 
   // Quick suggestion chips for natural language feedback
   const quickChips = [
@@ -161,6 +178,33 @@ export const StudioInspector: React.FC<StudioInspectorProps> = ({
           )}
         </div>
       </div>
+
+      {/* Inline Manual Unit Dimensions (3 Slots) for Slot 6 */}
+      {isDimensionSlot && onChangeUnitDimensions && (
+        <div className="flex flex-col gap-2.5 pt-2 border-t border-track">
+          <UnitDimensionsInput
+            dimensions={dimensions}
+            unitDimensions={unitDimensions}
+            packageDimensions={packageDimensions}
+            onChange={onChangeUnitDimensions}
+            variant="compact"
+          />
+          {!item.imageUrl && !isPending && !isFailed && (
+            <Button
+              variant="primary"
+              fullWidth
+              size="md"
+              disabled={!isDimsComplete}
+              icon={<Sparkles className="w-4 h-4" />}
+              onClick={() => onRetry(item.slot || 6)}
+            >
+              {isDimsComplete
+                ? `Generate Slot ${slotNum} with Dimensions`
+                : 'Enter All 3 Dimensions to Generate'}
+            </Button>
+          )}
+        </div>
+      )}
 
       {/* Automated Checks List */}
       <div className="flex flex-col gap-2 pt-2 border-t border-track">

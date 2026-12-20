@@ -9,6 +9,7 @@ import {
   buildAmazonAPlusPrompt,
   buildNoonSlotPrompt,
   buildNoonAPlusPrompt,
+  parseDimensionMeasurements,
   SHOPIFY_TYPOGRAPHY_COMPLIANCE_BLOCK,
 } from './_lib/prompts.js';
 
@@ -129,6 +130,21 @@ export default async function handler(req: any, res: any) {
         id: generationId,
         error: 'Slot 5 (Available Colour Models) cannot be generated because this product has only one colour or no colour options.',
       });
+    }
+
+    // 4b. Slot 6 (Unit Dimension & Warranty) verification: require manual Width, Depth, and Height
+    if (
+      kind !== 'poster' &&
+      (platform === 'shopify' || platform === 'amazon' || !platform) &&
+      (slot === 6 || sanfordSlot?.theme === 'size_warranty')
+    ) {
+      const parsedDims = parseDimensionMeasurements(sanfordSlot?.dimensions);
+      if (!parsedDims.width || !parsedDims.depth || !parsedDims.height) {
+        return res.status(400).json({
+          id: generationId,
+          error: 'Slot 6 (Unit Dimension & Warranty) requires manual Width, Depth, and Height dimensions before generating.',
+        });
+      }
     }
 
     const openaiApiKey = process.env.OPENAI_API_KEY;

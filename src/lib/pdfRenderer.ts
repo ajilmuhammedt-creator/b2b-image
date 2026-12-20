@@ -33,12 +33,18 @@ export async function renderPdfToImage(file: File): Promise<{
     }
   }
 
-  // Calculate optimal rendering scale so longest dimension is capped at ~1600px
-  // (Prevents giant multi-megabyte canvas allocations while preserving pin-sharp text for Vision AI)
+  // High-resolution rendering scale: target ~3000px on the longest side (at least 2x previous scale)
+  // so small specification labels (like "198mm", "41mm") remain crisp and readable for Vision AI.
+  // Never shrink the page below 2000px on the longest side.
   const initialViewport = page.getViewport({ scale: 1.0 });
   const longestSide = Math.max(initialViewport.width, initialViewport.height);
-  const targetMaxDim = 1600;
-  const scale = longestSide > 0 ? Math.min(2.0, Math.max(1.0, targetMaxDim / longestSide)) : 1.5;
+  const targetMaxDim = 3000;
+  let scale = longestSide > 0 ? targetMaxDim / longestSide : 3.5;
+  if (longestSide * scale < 2000) {
+    scale = 2000 / (longestSide || 1);
+  }
+  // Clamp between 2.0 and 4.5
+  scale = Math.min(4.5, Math.max(2.0, scale));
 
   const viewport = page.getViewport({ scale });
   const canvas = document.createElement('canvas');
@@ -60,8 +66,8 @@ export async function renderPdfToImage(file: File): Promise<{
     viewport,
   } as any).promise;
 
-  // Use image/jpeg at 0.85 quality: produces a crisp 200-400 KB payload instead of an 8-15 MB PNG!
-  const imageDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+  // Use image/jpeg at 0.88 quality: produces pin-sharp text for small labels while keeping payload lightweight (<800 KB)
+  const imageDataUrl = canvas.toDataURL('image/jpeg', 0.88);
   return { imageDataUrl, extractedText };
 }
 

@@ -10,7 +10,9 @@
 
 export const MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 export const MAX_PDF_SIZE_BYTES = 20 * 1024 * 1024; // 20 MB
-export const MAX_IMAGE_DIMENSION = 1800; // 1800 px max for Vision AI & compact server payload
+export const MAX_IMAGE_DIMENSION = 2048; // Standard 2048px for product photos
+export const MAX_CATALOGUE_DIMENSION = 3000; // High-res 3000px for catalogue sheets
+export const MIN_CATALOGUE_DIMENSION = 2000; // Never shrink catalogue below 2000px
 
 const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
 const ALLOWED_IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.webp'];
@@ -76,7 +78,8 @@ export function validateUploadFile(
  */
 export async function resizeImageToMax2048(
   file: File,
-  maxDimension = MAX_IMAGE_DIMENSION
+  maxDimension = MAX_IMAGE_DIMENSION,
+  minDimension = 0
 ): Promise<File> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -90,12 +93,21 @@ export async function resizeImageToMax2048(
           const height = img.naturalHeight || img.height;
           const longestSide = Math.max(width, height);
 
-          // Calculate target dimensions (do not upscale)
+          // Calculate target dimensions:
+          // Keep longest side up to maxDimension, but never shrink below minDimension if original >= minDimension.
           let targetWidth = width;
           let targetHeight = height;
 
+          let targetLongest = longestSide;
           if (longestSide > maxDimension) {
-            const scale = maxDimension / longestSide;
+            targetLongest = maxDimension;
+          }
+          if (minDimension > 0 && longestSide >= minDimension && targetLongest < minDimension) {
+            targetLongest = minDimension;
+          }
+
+          if (targetLongest !== longestSide && longestSide > 0) {
+            const scale = targetLongest / longestSide;
             targetWidth = Math.round(width * scale);
             targetHeight = Math.round(height * scale);
           }
@@ -125,7 +137,7 @@ export async function resizeImageToMax2048(
               resolve(resizedFile);
             },
             'image/jpeg',
-            0.85
+            0.88
           );
         } catch (canvasErr) {
           console.warn('Canvas resize failed, using original file:', canvasErr);

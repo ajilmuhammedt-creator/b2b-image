@@ -62,13 +62,27 @@ Extract the following in strictly structured JSON:
 4. "tagline": The main marketing headline or slogan literally printed on the sheet (or "" if none is written).
 5. "seriesName": Optional series or product line printed on the sheet (e.g. "PLATINUM ZOOM", or "" if none).
 6. "fullFeatures": An array of ONLY the verified bullet-point specifications and technical claims explicitly printed on the catalogue sheet (e.g. wattage, battery capacity, speed levels, charging port, runtime, blade/motor specs). STRICT COMPLIANCE: NEVER invent, assume, or add unlisted features such as digital LED displays, screens, extra ports, folding hinges, or cooling plates unless explicitly written on the sheet. Deduplicate repeated bullets so each spec appears ONCE only.
-7. "dimensions": Unit and package dimensions if present (e.g. "78mm x 197mm x 57mm")
-8. "weight": Unit weight and package weight (e.g. "Unit 225g, Package 305g")
-9. "whatsInTheBox": Array of items included (e.g. ["Hand Fan", "Type-C USB Cable", "User Manual"])
-10. "warranty": Warranty statement if shown (e.g. "1 Year Service Warranty")
-11. "colors": Color options or finishes (e.g. "Graphite Black, Arctic White, Slate Grey")
-12. "cropBox": Normalized bounding box [ymin, xmin, ymax, xmax] (values 0.0 to 1.0) of the primary hero product image on this catalogue sheet.
-13. "slots": Exactly 6 slots matching the STRICT BuySanford 6-image e-commerce rules:
+7. "unitDimensions": Structured physical dimensions belonging EXCLUSIVELY to the drawing/silhouette of the PRODUCT itself (often next to "Unit Weight"):
+   - "heightMm": number | null. The vertical arrow measurement along the product in mm (e.g. 198).
+   - "widthMm": number | null. The horizontal arrow measurement across the front/base of the product in mm (e.g. 138).
+   - "depthMm": number | null. The angled or perspective arrow measurement showing product depth/thickness in mm (e.g. 41).
+   - "sourceText": Exact string or labels as printed on the sheet (e.g. "198mm (H) x 138mm (W) x 41mm (D)").
+   - "confidence": "high" if clearly printed and verified from the drawing; "low" if blurry, partially cut off, ambiguous, or unreadable.
+8. "packageDimensions": Structured physical dimensions belonging EXCLUSIVELY to the drawing of the BOX / CARTON (often next to "Package Weight"):
+   - "heightMm": number | null. Vertical arrow measurement of the box in mm (e.g. 203).
+   - "widthMm": number | null. Horizontal arrow measurement of the box in mm (e.g. 142).
+   - "depthMm": number | null. Depth/thickness arrow measurement of the box in mm (e.g. 45.5).
+   - "sourceText": Exact string or labels as printed for package size.
+   - "confidence": "high" | "low".
+9. "unitWeight": Unit weight as printed (e.g. "225g", or "" if none).
+10. "packageWeight": Package weight as printed (e.g. "305g", or "" if none).
+11. "dimensions": Formatted unit dimensions string only: "<width>mm (W) x <depth>mm (D) x <height>mm (H)". If any value is null, leave that one out.
+12. "weight": Combined weight string if present (e.g. "Unit 225g, Package 305g").
+13. "whatsInTheBox": Array of items included (e.g. ["Hand Fan", "Type-C USB Cable", "User Manual"])
+14. "warranty": Warranty statement if shown (e.g. "1 Year Service Warranty")
+15. "colors": Color options or finishes (e.g. "Graphite Black, Arctic White, Slate Grey")
+16. "cropBox": Normalized bounding box [ymin, xmin, ymax, xmax] (values 0.0 to 1.0) of the primary hero product image on this catalogue sheet.
+17. "slots": Exactly 6 slots matching the STRICT BuySanford 6-image e-commerce rules:
     - Slot 1: theme "hero", title "Hero Studio View (White Background)"
       * Description: Pure white background (#FFFFFF), studio softbox lighting, soft floor shadow.
       * STRICT: NO text, NO numbers, NO specifications, NO badges.
@@ -79,24 +93,24 @@ Extract the following in strictly structured JSON:
       * STRICT: Slogan/tagline headline only. STRICTLY NO product specifications or technical data.
       * features: []
     - Slot 3: theme "specs_part_1", title "Feature Highlight 1"
-      * Description: Exact buysanford.com single-feature focus. Dark atmospheric scene showcasing Banner Feature in action. Full-width red bottom banner showing ONLY Banner Feature (max 30 chars). Overlapping white circle with red ring on left containing one black line icon. At most 2 supporting callouts (solid red circle icon + large white text). Optional white uppercase top headline (max 40 chars).
-      * bannerFeature: Strongest verified feature from catalogue (required, max 30 chars, e.g. "4L Capacity"). If the verified feature is longer than 30 characters, write a concise short version that keeps every number and unit exactly without mid-phrase clipping, or leave it empty if it cannot fit cleanly under 30 characters. NEVER cut a feature mid-phrase.
-      * callout1: Supporting verified spec (optional, max 25 chars, e.g. "Digital Display"). If longer than 25 chars, provide a concise short version that preserves every number and unit exactly, or leave it empty so the user can type it. NEVER cut a feature mid-phrase.
-      * callout2: Supporting verified spec (optional, max 25 chars). If longer than 25 chars, provide a concise short version keeping every number and unit exactly, or leave it empty. NEVER cut a feature mid-phrase.
+      * Description: Exact buysanford.com single-feature focus. Dark atmospheric scene showcasing Banner Feature in action. Full-width red bottom banner showing ONLY Banner Feature (max 36 chars). Overlapping white circle with red ring on left containing one black line icon. EXACTLY 2 supporting callouts (solid red circle icon + large white text) = 3 distinct verified features total in Slot 3. Optional white uppercase top headline (max 40 chars).
+      * bannerFeature: Strongest verified feature from catalogue (required, max 36 chars, e.g. "4L Capacity"). If the printed bullet is longer, write a concise short version preserving every number and unit accurately (e.g. "60-Minute Timer", "60°C to 200°C Temp"). NEVER cut mid-phrase.
+      * callout1: Second distinct verified feature for Slot 3 (required when catalogue has enough specs, max 32 chars, e.g. "10 Cooking Modes"). Use a concise short version preserving every number and unit.
+      * callout2: Third distinct verified feature for Slot 3 (required when catalogue has enough specs, max 32 chars, e.g. "60-Minute Timer"). Use a concise short version preserving every number and unit.
       * topHeadline: Optional uppercase headline (max 40 chars). STRICT: Only if an overarching headline or slogan is explicitly printed in the catalogue. If the catalogue gives NO headline, return "" (EMPTY STRING) so no top headline is drawn. DO NOT invent default headlines like "DESIGNED FOR EVERYDAY USE".
       * headline: Return "" (EMPTY STRING) if no headline is explicitly in the catalogue.
       * promoBanner: Same as bannerFeature
       * STRICT DEDUPLICATION: Do NOT repeat the product name or category in the banner. Zero overlap with Slot 4.
       * features: [Assigned specs for Feature Highlight 1]
     - Slot 4: theme "specs_part_2", title "Feature Highlight 2"
-      * Description: Exact buysanford.com single-feature focus. Dark atmospheric scene showcasing second key feature. Full-width red bottom banner showing ONLY Banner Feature (max 30 chars). Overlapping white circle with red ring on left containing one black line icon. At most 2 supporting callouts. Optional white uppercase top headline (max 40 chars).
-      * bannerFeature: Second strongest verified feature from catalogue (required, max 30 chars, e.g. "Adjustable Zoom Function"). If longer than 30 characters, write a concise short version keeping every number and unit exactly, or leave empty. NEVER cut a feature mid-phrase.
-      * callout1: Supporting verified spec (optional, max 25 chars). If longer than 25 chars, provide a concise short version keeping every number and unit exactly, or leave empty. NEVER cut a feature mid-phrase.
-      * callout2: Supporting verified spec (optional, max 25 chars). If longer than 25 chars, provide a concise short version keeping every number and unit exactly, or leave empty. NEVER cut a feature mid-phrase.
+      * Description: Exact buysanford.com single-feature focus. Dark atmospheric scene showcasing second key feature. Full-width red bottom banner showing ONLY Banner Feature (max 36 chars). Overlapping white circle with red ring on left containing one black line icon. EXACTLY 2 supporting callouts = 3 distinct verified features total in Slot 4 (different from Slot 3). Optional white uppercase top headline (max 40 chars).
+      * bannerFeature: Fourth distinct verified feature from catalogue (required, max 36 chars, e.g. "Digital Touch Control Panel"). Use a concise short version preserving every number and unit. NEVER cut mid-phrase.
+      * callout1: Fifth distinct verified feature for Slot 4 (required when catalogue has enough specs, max 32 chars, e.g. "1400W Heating"). Use a concise short version preserving every number and unit.
+      * callout2: Sixth distinct verified feature for Slot 4 (required when catalogue has enough specs, max 32 chars, e.g. "60°C to 200°C Temp"). Use a concise short version preserving every number and unit.
       * topHeadline: Optional uppercase headline (max 40 chars). STRICT: Only if explicitly printed in the catalogue; otherwise "" (EMPTY STRING) so no top headline is drawn. DO NOT invent default headlines like "BUILT FOR PERFORMANCE & RELIABILITY".
       * headline: Return "" (EMPTY STRING) if no headline is explicitly in the catalogue.
       * promoBanner: Same as bannerFeature
-      * STRICT DEDUPLICATION: MUST NOT repeat or duplicate any feature from Slot 3.
+      * STRICT DEDUPLICATION: MUST NOT repeat or duplicate any feature (banner or callout) from Slot 3.
       * features: [Assigned specs for Feature Highlight 2]
     - Slot 5: theme "colors", title "Available Colour Models Only"
       * Description: Product lineup / swatches showing all available color models.
@@ -110,13 +124,40 @@ Extract the following in strictly structured JSON:
       * STRICT: Show ONLY unit dimensions and official warranty ribbon. STRICTLY NO product weight, NO "what's in the box", NO cables/accessories, NO other specs.
       * features: [Dimension string, Warranty string]
 
+CRITICAL RULES FOR UNIT VS PACKAGE DIMENSIONS (NEVER CONFUSE OR MIX THEM):
+* UNIT dimensions belong strictly to the drawing of the PRODUCT itself (often next to "Unit Weight").
+  PACKAGE dimensions belong strictly to the drawing of the BOX/CARTON (often next to "Package Weight"). Never mix them.
+* Arrow mapping on the product:
+  - Height = the VERTICAL arrow along the product.
+  - Width = the HORIZONTAL arrow across the product base/front.
+  - Depth = the ANGLED / PERSPECTIVE arrow showing product thickness/depth.
+* Copy each number EXACTLY as printed on the sheet (including decimals like 45.5). Do not estimate, round, convert, or calculate.
+* If a number is unreadable, ambiguous, or missing, return null for it and set confidence to "low".
+
 Output MUST be valid JSON matching this schema:
 {
   "productName": string,
   "modelNumber": string,
   "brand": string,
   "tagline": string,
+  "seriesName": string,
   "fullFeatures": string[],
+  "unitDimensions": {
+    "heightMm": number | null,
+    "widthMm": number | null,
+    "depthMm": number | null,
+    "sourceText": string,
+    "confidence": "high" | "low"
+  },
+  "packageDimensions": {
+    "heightMm": number | null,
+    "widthMm": number | null,
+    "depthMm": number | null,
+    "sourceText": string,
+    "confidence": "high" | "low"
+  },
+  "unitWeight": string,
+  "packageWeight": string,
   "dimensions": string,
   "weight": string,
   "whatsInTheBox": string[],
@@ -129,6 +170,11 @@ Output MUST be valid JSON matching this schema:
       "theme": "hero" | "lifestyle" | "specs_part_1" | "specs_part_2" | "colors" | "size_warranty",
       "title": string,
       "headline": string,
+      "bannerFeature": string,
+      "callout1": string,
+      "callout2": string,
+      "topHeadline": string,
+      "promoBanner": string,
       "description": string,
       "features": string[]
     }
@@ -151,7 +197,7 @@ Output MUST be valid JSON matching this schema:
           : `data:image/jpeg;base64,${catalogueImage}`;
       contentPayload.push({
         type: 'image_url',
-        image_url: { url },
+        image_url: { url, detail: 'high' },
       });
     }
 
@@ -187,7 +233,6 @@ Output MUST be valid JSON matching this schema:
     const rawModelNumber = resultJson.modelNumber || resultJson.model_number || resultJson.sku || resultJson.model || '';
     const rawBrand = resultJson.brand || 'Sanford';
     const rawTagline = resultJson.tagline || resultJson.slogan || '';
-    const rawDimensions = resultJson.dimensions || resultJson.dimension || '';
     const rawWeight = resultJson.weight || '';
     const rawWarranty = resultJson.warranty || '';
     const rawColors = resultJson.colors || resultJson.color || '';
@@ -202,11 +247,43 @@ Output MUST be valid JSON matching this schema:
       ? resultJson.features
       : [];
 
+    // Parse package dimensions for reference only. Unit dimensions are ALWAYS entered manually
+    // by the user before generating Slot 6 to prevent tiny schematic OCR misreads.
+    const rawPkg = resultJson.packageDimensions || {};
+
+    const toNullableNum = (v: any): number | null => {
+      if (v === null || v === undefined || v === '') return null;
+      const n = typeof v === 'number' ? v : parseFloat(String(v).replace(/[^0-9.]/g, ''));
+      return isNaN(n) ? null : n;
+    };
+
+    const unitDims = {
+      heightMm: null as number | null,
+      widthMm: null as number | null,
+      depthMm: null as number | null,
+      sourceText: '',
+      confidence: 'low' as 'high' | 'low',
+    };
+
+    const pkgDims = {
+      heightMm: toNullableNum(rawPkg.heightMm),
+      widthMm: toNullableNum(rawPkg.widthMm),
+      depthMm: toNullableNum(rawPkg.depthMm),
+      sourceText: typeof rawPkg.sourceText === 'string' ? rawPkg.sourceText.trim() : '',
+      confidence: (rawPkg.confidence === 'high' ? 'high' : 'low') as 'high' | 'low',
+    };
+
+    const formattedUnitDimensions = '';
+
     resultJson.productName = rawProductName;
     resultJson.modelNumber = rawModelNumber;
     resultJson.brand = rawBrand;
     resultJson.tagline = rawTagline;
-    resultJson.dimensions = rawDimensions;
+    resultJson.unitDimensions = unitDims;
+    resultJson.packageDimensions = pkgDims;
+    resultJson.unitWeight = resultJson.unitWeight || '';
+    resultJson.packageWeight = resultJson.packageWeight || '';
+    resultJson.dimensions = formattedUnitDimensions;
     resultJson.weight = rawWeight;
     resultJson.warranty = rawWarranty;
     resultJson.colors = rawColors;
@@ -246,7 +323,7 @@ Output MUST be valid JSON matching this schema:
     const hasMultipleColors = colorItems.length > 1;
 
     const sizeWarrantyFeatures: string[] = [];
-    if (resultJson.dimensions) sizeWarrantyFeatures.push(`Dimensions: ${resultJson.dimensions}`);
+    if (resultJson.dimensions) sizeWarrantyFeatures.push(resultJson.dimensions);
     if (resultJson.warranty) sizeWarrantyFeatures.push(resultJson.warranty);
 
     const cleanProductTitle = cleanBrandModel(resultJson.productName) || 'Product Overview';
@@ -270,6 +347,17 @@ Output MUST be valid JSON matching this schema:
       return chosenFeatures.some((chosen) => isDuplicateFeature(candidate, chosen));
     };
 
+    const shortenToWordLimit = (text: string, maxLen: number): string => {
+      const trimmed = text.trim();
+      if (trimmed.length <= maxLen) return trimmed;
+      const sliced = trimmed.slice(0, maxLen);
+      const lastSpace = sliced.lastIndexOf(' ');
+      if (lastSpace >= Math.floor(maxLen * 0.5)) {
+        return sliced.slice(0, lastSpace).replace(/[,:;.\-]+$/, '').trim();
+      }
+      return '';
+    };
+
     const pickFeature = (
       preferredAiVal: string | undefined,
       maxLen: number,
@@ -282,7 +370,7 @@ Output MUST be valid JSON matching this schema:
         return cleanAi;
       }
 
-      // 2. Otherwise search verified catalogue features
+      // 2. Try verified catalogue features that already fit within maxLen
       for (const raw of fallbackPool) {
         const clean = cleanBrandModel(raw).trim();
         if (clean && clean.length <= maxLen && !isAlreadyChosen(clean)) {
@@ -291,16 +379,37 @@ Output MUST be valid JSON matching this schema:
         }
       }
 
-      // If no candidate fits without mid-phrase truncation or all duplicate: return empty string
+      // 3. Fallback: try a clean phrase before ':' or ',' from remaining verified features
+      for (const raw of fallbackPool) {
+        const clean = cleanBrandModel(raw).trim();
+        if (!clean || isAlreadyChosen(clean)) continue;
+        const head = clean.split(/[:;,]/)[0]?.trim() || '';
+        if (head && head.length >= 4 && head.length <= maxLen && !isAlreadyChosen(head)) {
+          chosenFeatures.push(head);
+          return head;
+        }
+      }
+
+      // 4. Final fallback: word-boundary trim so Slot 3 & Slot 4 still get 3 distinct features each
+      for (const raw of fallbackPool) {
+        const clean = cleanBrandModel(raw).trim();
+        if (!clean || isAlreadyChosen(clean)) continue;
+        const shortened = shortenToWordLimit(clean, maxLen);
+        if (shortened && !isAlreadyChosen(shortened)) {
+          chosenFeatures.push(shortened);
+          return shortened;
+        }
+      }
+
       return '';
     };
 
-    const s3Banner = pickFeature(aiSlot3?.bannerFeature, 30);
-    const s4Banner = pickFeature(aiSlot4?.bannerFeature, 30);
-    const s3Callout1 = pickFeature(aiSlot3?.callout1, 25);
-    const s3Callout2 = pickFeature(aiSlot3?.callout2, 25);
-    const s4Callout1 = pickFeature(aiSlot4?.callout1, 25);
-    const s4Callout2 = pickFeature(aiSlot4?.callout2, 25);
+    const s3Banner = pickFeature(aiSlot3?.bannerFeature, 36);
+    const s3Callout1 = pickFeature(aiSlot3?.callout1, 32);
+    const s3Callout2 = pickFeature(aiSlot3?.callout2, 32);
+    const s4Banner = pickFeature(aiSlot4?.bannerFeature, 36);
+    const s4Callout1 = pickFeature(aiSlot4?.callout1, 32);
+    const s4Callout2 = pickFeature(aiSlot4?.callout2, 32);
 
     const s3TopRaw = cleanBrandModel(aiSlot3?.topHeadline || '');
     const s4TopRaw = cleanBrandModel(aiSlot4?.topHeadline || '');
@@ -373,6 +482,8 @@ Output MUST be valid JSON matching this schema:
         headline: 'Unit Dimension',
         description: 'Exact BuySanford style: Pale warm pastel background, "Unit Dimension" header in top left, red/navy 1-Year Warranty ribbon badge in top right, crimson red double-ended arrows (<--->) for height/width/depth. Strictly NO weight, NO box contents, NO brand name, and NO model number.',
         features: sizeWarrantyFeatures,
+        dimensions: resultJson.dimensions,
+        warranty: resultJson.warranty,
       },
     ];
 

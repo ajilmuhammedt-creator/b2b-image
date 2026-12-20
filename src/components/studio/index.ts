@@ -6,3 +6,4 @@ export * from './StudioDeliveryFooter';
 export * from './StudioLayout';
 export * from './CatalogueUploadModal';
 export * from './ProductSpecsModal';
+export * from './UnitDimensionsInput';
