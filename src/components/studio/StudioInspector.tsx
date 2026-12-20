@@ -56,7 +56,7 @@ export const StudioInspector: React.FC<StudioInspectorProps> = ({
     return (
       <aside
         aria-label="Inspector"
-        className="w-full lg:w-[320px] xl:w-[340px] shrink-0 bg-surface border border-border rounded-card p-6 flex flex-col items-center justify-center text-center gap-2"
+        className="w-full lg:w-[360px] shrink-0 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-[16px] p-6 flex flex-col items-center justify-center text-center gap-2"
       >
         <span className="text-sm font-bold text-ink">No slot selected</span>
         <span className="text-xs text-muted">Click an image tile on the canvas to inspect checks and approve.</span>
@@ -117,7 +117,7 @@ export const StudioInspector: React.FC<StudioInspectorProps> = ({
   return (
     <aside
       aria-label="Inspector"
-      className="w-full lg:w-[320px] xl:w-[340px] shrink-0 bg-surface border border-border rounded-card p-4 sm:p-5 flex flex-col gap-4 select-none shadow-2xs"
+      className="w-full lg:w-[360px] shrink-0 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-[16px] p-4 sm:p-5 flex flex-col gap-4 select-none shadow-2xs"
     >
       {/* 1:1 Large Preview Container */}
       <div className="relative aspect-square w-full rounded-button border border-track bg-surface overflow-hidden flex items-center justify-center group">

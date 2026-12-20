@@ -1,22 +1,17 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui/Button';
+import { Badge } from '../components/ui/Badge';
 import { Segmented } from '../components/ui/Segmented';
-import {
-  ChevronLeft,
-  ChevronRight,
-  Plus,
-  Check,
-  Megaphone,
-  FileText,
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Check, Megaphone, ShoppingCart } from 'lucide-react';
 
 interface CampaignItem {
   id: string;
   name: string;
-  startDate: string;
-  endDate: string;
-  color: string;
+  startDay: number;
+  endDay: number;
+  bg: string;
+  fg: string;
   skus: string[];
   channels: string[];
   readyCount: number;
@@ -27,336 +22,352 @@ interface CampaignItem {
 
 export function CampaignCalendar() {
   const navigate = useNavigate();
+  const realToday = useMemo(() => new Date(), []);
+  const [viewYear, setViewYear] = useState(realToday.getFullYear());
+  const [viewMonth, setViewMonth] = useState(realToday.getMonth());
   const [viewMode, setViewMode] = useState<'month' | 'week' | 'list'>('month');
   const [selectedCampaignId, setSelectedCampaignId] = useState('c1');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const campaigns: CampaignItem[] = [
-    {
-      id: 'c1',
-      name: 'UAE National Day 53 Offers',
-      startDate: 'Nov 08',
-      endDate: 'Dec 04',
-      color: '#C8281E',
-      skus: ['SF5905GM C', 'SF935HFN', 'SF6671HFN', 'SF9709HC'],
-      channels: ['Retail Flyers (LuLu & Carrefour)', 'Instagram & WhatsApp', 'Amazon & Noon'],
-      readyCount: 14,
-      totalCount: 18,
-      owner: 'Rashid Al-Nuaimi · Campaign Lead',
-      notes: 'Major GCC holiday campaign across hypermarkets and direct e-commerce channels. Print deadline Nov 28.',
-    },
-    {
-      id: 'c2',
-      name: 'Winter Appliance Clearance',
-      startDate: 'Nov 15',
-      endDate: 'Nov 29',
-      color: '#2170B4',
-      skus: ['SF453EL', 'SF8112PAC'],
-      channels: ['BuySanford Shopify', 'Social Media Feeds'],
-      readyCount: 6,
-      totalCount: 6,
-      owner: 'Priya Sundaram · E-commerce Exec',
-      notes: 'End of season clearance event on cooling fans and rechargeable lanterns.',
-    },
-    {
-      id: 'c3',
-      name: 'Ramadan Kitchen Preparation Pre-Launch',
-      startDate: 'Dec 01',
-      endDate: 'Dec 22',
-      color: '#0A8141',
-      skus: ['SF5901GM', 'SF5905GM C'],
-      channels: ['Packaging Gift Boxes', 'Retail Flyers'],
-      readyCount: 4,
-      totalCount: 12,
-      owner: 'Faisal Al-Kuwari · Packaging Team',
-      notes: 'Bilingual packaging and flyer launch for Sanford flagship mixer grinders.',
-    },
-  ];
+  const monthName = new Date(viewYear, viewMonth, 1).toLocaleDateString('en-GB', {
+    month: 'long',
+    year: 'numeric',
+  });
+  const totalDays = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const firstWeekday = new Date(viewYear, viewMonth, 1).getDay();
+  const isCurrentMonth =
+    viewYear === realToday.getFullYear() && viewMonth === realToday.getMonth();
+  const todayDay = realToday.getDate();
+
+  const campaigns: CampaignItem[] = useMemo(
+    () => [
+      {
+        id: 'c1',
+        name: 'Winter & Year-End Offers',
+        startDay: Math.max(1, Math.min(totalDays - 10, todayDay - 4)),
+        endDay: Math.min(totalDays, todayDay + 9),
+        bg: '#C8102E',
+        fg: '#FFFFFF',
+        skus: ['SF2457AF', 'SF2450AF', 'SF6671HFN'],
+        channels: ['Meta (IG, FB & WA)', 'Shopify & Amazon'],
+        readyCount: 14,
+        totalCount: 18,
+        owner: 'Campaign Lead',
+        notes: 'Key seasonal launch across marketplace listings and social media feeds.',
+      },
+      {
+        id: 'c2',
+        name: 'Kitchen Essentials Refresh',
+        startDay: Math.max(1, Math.min(totalDays - 7, todayDay - 1)),
+        endDay: Math.min(totalDays, todayDay + 6),
+        bg: '#E9C46A',
+        fg: '#3B2A05',
+        skus: ['SF1869EK', 'SF2457AF'],
+        channels: ['BuySanford Shopify', 'Meta Story & Feed'],
+        readyCount: 6,
+        totalCount: 6,
+        owner: 'E-commerce Team',
+        notes: 'Updated BuySanford Modern Clean imagery and exact unit dimensions.',
+      },
+      {
+        id: 'c3',
+        name: 'Noon & YouTube Spotlight',
+        startDay: Math.min(totalDays - 4, todayDay + 3),
+        endDay: Math.min(totalDays, todayDay + 10),
+        bg: '#175CD3',
+        fg: '#FFFFFF',
+        skus: ['SF9678HD', 'SF6669MFN'],
+        channels: ['YouTube Thumbnails & Shorts', 'Noon UAE'],
+        readyCount: 4,
+        totalCount: 12,
+        owner: 'Social Media Team',
+        notes: 'Bilingual A+ banners and vertical 9:16 video covers.',
+      },
+    ],
+    [todayDay, totalDays]
+  );
 
   const activeCampaign = campaigns.find((c) => c.id === selectedCampaignId) || campaigns[0];
+  const leadingBlanks = Array.from({ length: firstWeekday }, (_, i) => i);
+  const days = Array.from({ length: totalDays }, (_, i) => i + 1);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  // Calendar dates for Nov 2026 (starts Sunday Nov 1)
-  const daysInMonth = Array.from({ length: 30 }, (_, i) => i + 1);
+  const shiftMonth = (delta: number) => {
+    const next = new Date(viewYear, viewMonth + delta, 1);
+    setViewYear(next.getFullYear());
+    setViewMonth(next.getMonth());
+  };
+
+  const todayPct = isCurrentMonth
+    ? Math.max(4, Math.min(96, ((todayDay - 0.5) / totalDays) * 100))
+    : null;
 
   return (
-    <div className="min-h-full flex flex-col bg-background text-ink p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full gap-6 select-none">
-      {/* Toast */}
+    <div className="min-h-full flex flex-col bg-[var(--color-bg)] text-[var(--color-text)] p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full gap-6">
       {toastMessage && (
-        <div className="fixed top-18 right-6 z-50 py-2.5 px-4 rounded-xl shadow-lg border border-ok-fg/20 bg-ok-bg text-ok-fg text-xs font-semibold flex items-center gap-2">
+        <div className="fixed top-20 right-6 z-50 py-2.5 px-4 rounded-[12px] shadow-lg bg-[var(--color-ok-bg)] text-[var(--color-ok-text)] border border-[var(--color-ok-text)]/20 text-[13px] font-semibold flex items-center gap-2">
           <Check className="w-4 h-4" />
           <span>{toastMessage}</span>
         </div>
       )}
 
-      {/* Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-border">
-        <div className="flex items-center gap-4">
-          <h1 className="text-2xl font-black text-ink m-0 tracking-tight">Campaign Calendar</h1>
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-col gap-0.5">
+            <h1 className="text-[28px] sm:text-[32px] font-heading font-bold text-[var(--color-text)] m-0 leading-tight">
+              Campaign Calendar
+            </h1>
+            <span className="text-[13px] text-[var(--color-text-muted)]">
+              Today: {realToday.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+            </span>
+          </div>
 
-          {/* Month Stepper */}
-          <div className="flex items-center gap-1.5 bg-surface border border-border rounded-xl px-2 py-1 shadow-2xs">
+          <div className="flex items-center gap-1 bg-[var(--color-surface)] border border-[var(--color-line-strong)] rounded-[12px] px-1.5 py-1">
             <button
               type="button"
-              className="w-7 h-7 rounded-lg hover:bg-track flex items-center justify-center text-muted hover:text-ink cursor-pointer"
+              aria-label="Previous month"
+              onClick={() => shiftMonth(-1)}
+              className="w-9 h-9 rounded-[8px] hover:bg-[var(--color-surface-alt)] flex items-center justify-center text-[var(--color-text)] cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <span className="text-xs font-extrabold text-ink px-2">November 2026</span>
+            <span className="text-[13px] font-semibold text-[var(--color-text)] px-3 min-w-[130px] text-center">
+              {monthName}
+            </span>
             <button
               type="button"
-              className="w-7 h-7 rounded-lg hover:bg-track flex items-center justify-center text-muted hover:text-ink cursor-pointer"
+              aria-label="Next month"
+              onClick={() => shiftMonth(1)}
+              className="w-9 h-9 rounded-[8px] hover:bg-[var(--color-surface-alt)] flex items-center justify-center text-[var(--color-text)] cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        {/* View Switcher & Action */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
           <Segmented
             size="sm"
             value={viewMode}
-            onChange={(val) => setViewMode(val as any)}
+            onChange={(val) => setViewMode(val as 'month' | 'week' | 'list')}
             options={[
               { value: 'month', label: 'Month' },
               { value: 'week', label: 'Week' },
               { value: 'list', label: 'List' },
             ]}
           />
-
           <Button
             variant="primary"
-            onClick={() => showToast('Create new campaign modal')}
+            size="md"
+            icon={<Plus className="w-[18px] h-[18px]" />}
+            onClick={() => showToast('Open Social or E-commerce Studio to schedule campaign assets.')}
           >
-            <Plus className="w-4 h-4" />
-            <span>New campaign</span>
+            New campaign
           </Button>
         </div>
       </div>
 
-      {/* Timeline / Gantt Header Banner */}
-      <section aria-label="Campaign Timeline" className="bg-surface border border-border rounded-card p-5 shadow-2xs flex flex-col gap-3">
-        <div className="flex justify-between text-2xs font-bold text-muted uppercase">
-          <span>Nov 1</span>
-          <span>Nov 10 (Today)</span>
-          <span>Nov 20</span>
-          <span>Dec 02</span>
+      {/* Timeline Banner (Crimson / Gold / Blue — AA contrast) */}
+      <section aria-label="Campaign timeline" className="bg-[var(--color-surface)] border border-[var(--color-line)] rounded-[16px] p-5 flex flex-col gap-3">
+        <div className="flex justify-between text-[12px] font-semibold text-[var(--color-text-muted)]">
+          <span>1 {monthName.split(' ')[0]}</span>
+          {isCurrentMonth && (
+            <span className="text-[var(--color-primary)]">
+              {todayDay} {monthName.split(' ')[0]} (Today)
+            </span>
+          )}
+          <span>{totalDays} {monthName.split(' ')[0]}</span>
         </div>
 
-        <div className="relative h-20 rounded-xl bg-track/30 p-2 flex flex-col justify-around overflow-hidden border border-track">
-          {/* Today Indicator Line */}
-          <div
-            className="absolute top-0 bottom-0 w-0.5 bg-brand z-10"
-            style={{ left: '33%' }}
-          >
-            <span className="absolute -top-0 -translate-x-1/2 bg-brand text-white text-3xs font-extrabold px-1.5 py-0.5 rounded-full shadow-xs">
-              Today
-            </span>
-          </div>
+        <div className="relative rounded-[12px] bg-[var(--color-surface-alt)] border border-[var(--color-line)] p-3 flex flex-col gap-2 overflow-hidden">
+          {todayPct !== null && (
+            <div
+              aria-hidden="true"
+              className="absolute top-0 bottom-0 w-0.5 bg-[var(--color-primary)] z-10"
+              style={{ left: `${todayPct}%` }}
+            />
+          )}
 
-          {/* Campaign Bar 1 */}
-          <div
-            onClick={() => setSelectedCampaignId('c1')}
-            className="h-6 rounded-lg text-white text-xs font-bold px-3 flex items-center cursor-pointer shadow-xs transition-opacity hover:opacity-90 relative"
-            style={{
-              backgroundColor: '#C8281E',
-              width: '80%',
-              left: '20%',
-            }}
-          >
-            <span className="truncate">UAE National Day 53 Offers (14/18 assets ready)</span>
-          </div>
-
-          {/* Campaign Bar 2 */}
-          <div
-            onClick={() => setSelectedCampaignId('c2')}
-            className="h-6 rounded-lg text-white text-xs font-bold px-3 flex items-center cursor-pointer shadow-xs transition-opacity hover:opacity-90 relative"
-            style={{
-              backgroundColor: '#2170B4',
-              width: '45%',
-              left: '45%',
-            }}
-          >
-            <span className="truncate">Winter Appliance Clearance (Ready)</span>
-          </div>
+          {campaigns.map((c) => {
+            const leftPct = ((c.startDay - 1) / totalDays) * 100;
+            const widthPct = Math.max(18, ((c.endDay - c.startDay + 1) / totalDays) * 100);
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => setSelectedCampaignId(c.id)}
+                className="relative h-8 rounded-[8px] text-[12px] font-semibold px-3 flex items-center text-left cursor-pointer hover:opacity-95 transition-opacity min-h-[32px]"
+                style={{
+                  backgroundColor: c.bg,
+                  color: c.fg,
+                  marginLeft: `${Math.min(leftPct, 100 - widthPct)}%`,
+                  width: `${Math.min(widthPct, 100)}%`,
+                }}
+              >
+                <span className="truncate">
+                  {c.name} ({c.readyCount}/{c.totalCount})
+                </span>
+              </button>
+            );
+          })}
         </div>
       </section>
 
-      {/* Main Grid: 7-Column Month View + Right Detail Drawer */}
+      {/* Main Split: Grid + Detail Card */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Month Calendar Grid: 8 cols */}
         <section
-          aria-label="Month Grid"
-          className="lg:col-span-8 bg-surface border border-border rounded-card overflow-hidden shadow-2xs"
+          aria-label="Month grid"
+          className="lg:col-span-8 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-[16px] overflow-x-auto"
         >
-          {/* Day of Week Header */}
-          <div className="grid grid-cols-7 border-b border-track bg-track/40 text-center text-2xs font-extrabold uppercase text-muted py-2.5">
-            <span>Sun</span>
-            <span>Mon</span>
-            <span>Tue</span>
-            <span>Wed</span>
-            <span>Thu</span>
-            <span>Fri</span>
-            <span>Sat</span>
-          </div>
-
-          {/* Days Grid */}
-          <div className="grid grid-cols-7 divide-x divide-y divide-track text-xs">
-            {daysInMonth.map((day) => {
-              const isToday = day === 10;
-              const hasNationalDay = day >= 8 && day <= 30;
-              const hasWinterSale = day >= 15 && day <= 29;
-
-              return (
-                <div
-                  key={day}
-                  className={`min-h-[90px] p-2 flex flex-col justify-between transition-colors ${
-                    isToday ? 'bg-brand/5 font-extrabold' : 'hover:bg-track/20'
-                  }`}
+          {viewMode === 'list' ? (
+            <div className="divide-y divide-[var(--color-line)]">
+              {campaigns.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setSelectedCampaignId(c.id)}
+                  className="w-full p-4 flex items-center justify-between gap-4 hover:bg-[var(--color-bg)] text-left cursor-pointer"
                 >
-                  <div className="flex justify-between items-center">
-                    <span
-                      className={`text-xs ${
-                        isToday
-                          ? 'w-6 h-6 rounded-full bg-brand text-white flex items-center justify-center font-bold'
-                          : 'text-ink font-semibold'
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: c.bg }} />
+                    <div className="min-w-0">
+                      <span className="text-[14px] font-semibold text-[var(--color-text)] block truncate">
+                        {c.name}
+                      </span>
+                      <span className="text-[12px] text-[var(--color-text-muted)]">
+                        Day {c.startDay}–{c.endDay} {monthName.split(' ')[0]} · {c.channels.join(', ')}
+                      </span>
+                    </div>
+                  </div>
+                  <Badge variant={c.readyCount === c.totalCount ? 'ok' : 'warn'} size="sm">
+                    {c.readyCount}/{c.totalCount} ready
+                  </Badge>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="min-w-[600px]">
+              <div className="grid grid-cols-7 border-b border-[var(--color-line)] bg-[var(--color-surface-alt)] text-center text-[12px] font-semibold text-[var(--color-text-muted)] py-2.5">
+                {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
+                  <span key={d}>{d}</span>
+                ))}
+              </div>
+              <div className="grid grid-cols-7">
+                {leadingBlanks.map((b) => (
+                  <div
+                    key={`blank-${b}`}
+                    className="min-h-[88px] border-r border-b border-[var(--color-line)] bg-[var(--color-bg)]/60"
+                  />
+                ))}
+                {days.map((day) => {
+                  const isToday = isCurrentMonth && day === todayDay;
+                  const starting = campaigns.filter((c) => c.startDay === day);
+                  return (
+                    <div
+                      key={day}
+                      className={`min-h-[88px] p-2 border-r border-b border-[var(--color-line)] flex flex-col gap-1 ${
+                        isToday ? 'bg-[var(--color-primary-tint)]/50' : ''
                       }`}
                     >
-                      {day}
-                    </span>
-                  </div>
-
-                  {/* Campaign pills */}
-                  <div className="flex flex-col gap-1 mt-1">
-                    {hasNationalDay && day === 10 && (
                       <span
-                        onClick={() => setSelectedCampaignId('c1')}
-                        className="text-3xs font-extrabold px-1.5 py-0.5 rounded bg-red-100 text-red-800 dark:bg-red-950/80 dark:text-red-200 truncate cursor-pointer"
+                        className={`text-[12px] w-6 h-6 rounded-full flex items-center justify-center ${
+                          isToday
+                            ? 'bg-[var(--color-primary)] text-white font-bold'
+                            : 'text-[var(--color-text)] font-medium'
+                        }`}
                       >
-                        National Day 53
+                        {day}
                       </span>
-                    )}
-
-                    {hasWinterSale && day === 15 && (
-                      <span
-                        onClick={() => setSelectedCampaignId('c2')}
-                        className="text-3xs font-extrabold px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-blue-950/80 dark:text-blue-200 truncate cursor-pointer"
-                      >
-                        Winter Clearance
-                      </span>
-                    )}
-
-                    {day === 28 && (
-                      <span className="text-3xs font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-200 truncate">
-                        Flyer Print Due
-                      </span>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                      {starting.map((c) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => setSelectedCampaignId(c.id)}
+                          className="text-[11px] font-semibold px-1.5 py-0.5 rounded-[6px] truncate text-left cursor-pointer"
+                          style={{ backgroundColor: c.bg, color: c.fg }}
+                        >
+                          {c.name}
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </section>
 
-        {/* Right Detail Drawer: 4 cols */}
-        <section
-          aria-label="Campaign Detail"
-          className="lg:col-span-4 bg-surface border border-border rounded-card p-5 flex flex-col gap-4 shadow-2xs select-none"
-        >
-          <div className="flex items-start justify-between pb-3 border-b border-track">
-            <div className="flex flex-col gap-1">
-              <span className="text-2xs font-bold text-muted uppercase">Selected Campaign</span>
-              <h2 className="text-base font-black text-ink m-0 tracking-tight">
+        {/* Campaign Details Drawer */}
+        <aside className="lg:col-span-4 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-[16px] p-5 flex flex-col gap-4">
+          <div className="flex items-start justify-between gap-2 pb-3 border-b border-[var(--color-line)]">
+            <div className="flex flex-col gap-1 min-w-0">
+              <span className="text-[12px] font-semibold text-[var(--color-text-muted)]">
+                Selected campaign
+              </span>
+              <h2 className="text-[18px] font-heading font-bold text-[var(--color-text)] m-0 leading-snug">
                 {activeCampaign.name}
               </h2>
-              <span className="text-xs text-muted">
-                {activeCampaign.startDate} – {activeCampaign.endDate}
-              </span>
             </div>
-            <span
-              className="w-4 h-4 rounded-full shrink-0 shadow-2xs"
-              style={{ backgroundColor: activeCampaign.color }}
-            />
+            <Badge
+              variant={activeCampaign.readyCount === activeCampaign.totalCount ? 'ok' : 'scheduled'}
+              size="sm"
+            >
+              {activeCampaign.readyCount}/{activeCampaign.totalCount}
+            </Badge>
           </div>
 
-          {/* Progress Summary */}
-          <div className="p-3.5 rounded-xl bg-track/40 border border-border flex flex-col gap-2 text-xs">
-            <div className="flex justify-between font-bold">
-              <span className="text-ink">Assets Production</span>
-              <span className="text-brand">
-                {activeCampaign.readyCount} of {activeCampaign.totalCount} ready
-              </span>
-            </div>
-            <div className="w-full h-2 rounded-full bg-border overflow-hidden">
-              <div
-                className="h-full bg-ink rounded-full transition-all duration-300"
-                style={{
-                  width: `${Math.round((activeCampaign.readyCount / activeCampaign.totalCount) * 100)}%`,
-                }}
-              />
-            </div>
-          </div>
+          <p className="text-[13px] text-[var(--color-text-muted)] m-0 leading-relaxed">
+            {activeCampaign.notes}
+          </p>
 
-          {/* Attached SKUs */}
-          <div className="flex flex-col gap-1.5 text-xs">
-            <span className="text-2xs font-extrabold uppercase tracking-wider text-muted">
-              Featured SKUs ({activeCampaign.skus.length})
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[12px] font-semibold text-[var(--color-text-muted)] uppercase tracking-wide">
+              SKUs
             </span>
             <div className="flex flex-wrap gap-1.5">
               {activeCampaign.skus.map((sku) => (
-                <span
-                  key={sku}
-                  className="px-2.5 py-1 rounded-lg border border-border bg-surface font-mono font-bold text-ink"
-                >
+                <Badge key={sku} variant="neutral" size="sm">
                   {sku}
-                </span>
+                </Badge>
               ))}
             </div>
           </div>
 
-          {/* Target Channels */}
-          <div className="flex flex-col gap-1.5 text-xs">
-            <span className="text-2xs font-extrabold uppercase tracking-wider text-muted">
-              Distribution Channels
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[12px] font-semibold text-[var(--color-text-muted)] uppercase tracking-wide">
+              Channels
             </span>
-            <ul className="text-2xs text-ink space-y-1 list-disc list-inside">
-              {activeCampaign.channels.map((ch, idx) => (
-                <li key={idx} className="font-medium">{ch}</li>
+            <ul className="m-0 pl-4 text-[13px] text-[var(--color-text)] flex flex-col gap-1">
+              {activeCampaign.channels.map((ch) => (
+                <li key={ch}>{ch}</li>
               ))}
             </ul>
           </div>
 
-          {/* Campaign Notes */}
-          <div className="p-3 rounded-xl border border-border bg-surface text-xs leading-relaxed text-muted">
-            <strong className="text-ink">Lead:</strong> {activeCampaign.owner}
-            <p className="mt-1 m-0">{activeCampaign.notes}</p>
-          </div>
-
-          {/* Studio Shortcuts */}
-          <div className="flex flex-col gap-2 pt-2 border-t border-track mt-auto">
-            <Button
-              variant="primary"
-              className="w-full"
-              onClick={() => navigate('/studio/flyers')}
-            >
-              <FileText className="w-4 h-4 mr-2" />
-              <span>Open in Retail Flyers Studio</span>
-            </Button>
+          <div className="flex flex-col gap-2 pt-2 border-t border-[var(--color-line)]">
             <Button
               variant="secondary"
-              className="w-full"
+              fullWidth
+              icon={<ShoppingCart className="w-4 h-4" />}
+              onClick={() => navigate('/studio')}
+            >
+              Open E-commerce Studio
+            </Button>
+            <Button
+              variant="accent"
+              fullWidth
+              icon={<Megaphone className="w-4 h-4" />}
               onClick={() => navigate('/studio/social')}
             >
-              <Megaphone className="w-4 h-4 mr-2" />
-              <span>Open in Social Media Studio</span>
+              Open Social Media Studio
             </Button>
           </div>
-        </section>
+        </aside>
       </div>
     </div>
   );

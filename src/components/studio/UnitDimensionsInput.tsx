@@ -91,12 +91,12 @@ export const UnitDimensionsInput: React.FC<UnitDimensionsInputProps> = ({
   };
 
   const activeStroke = (field: DimField) =>
-    focusedField === field ? '#C8281E' : isFieldValid(field) ? '#10B981' : '#94A3B8';
+    focusedField === field ? '#C8102E' : isFieldValid(field) ? '#10B981' : '#94A3B8';
 
   const activeStrokeWidth = (field: DimField) => (focusedField === field ? 2.5 : 1.75);
 
   const labelFill = (field: DimField) =>
-    focusedField === field ? '#C8281E' : isFieldValid(field) ? '#0F172A' : '#64748B';
+    focusedField === field ? '#C8102E' : isFieldValid(field) ? '#0F172A' : '#64748B';
 
   return (
     <div
@@ -278,13 +278,13 @@ export const UnitDimensionsInput: React.FC<UnitDimensionsInputProps> = ({
               <div
                 key={key}
                 className={`flex items-center gap-1.5 font-semibold transition-colors ${
-                  active ? 'text-[#C8281E]' : valid ? 'text-emerald-700 dark:text-emerald-300' : 'text-muted'
+                  active ? 'text-[#C8102E]' : valid ? 'text-emerald-700 dark:text-emerald-300' : 'text-muted'
                 }`}
               >
                 <span
                   className={`w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-extrabold shrink-0 ${
                     active
-                      ? 'bg-[#C8281E] text-white'
+                      ? 'bg-[#C8102E] text-white'
                       : valid
                       ? 'bg-emerald-500 text-white'
                       : 'bg-white/80 dark:bg-white/10 text-muted border border-border'
@@ -312,7 +312,7 @@ export const UnitDimensionsInput: React.FC<UnitDimensionsInputProps> = ({
               key={key}
               className={`group flex flex-col gap-1.5 p-2.5 rounded-lg border bg-surface transition-all cursor-text ${
                 focused
-                  ? 'border-[#C8281E] ring-2 ring-[#C8281E]/15'
+                  ? 'border-[#C8102E] ring-2 ring-[#C8102E]/15'
                   : valid
                   ? 'border-emerald-300 dark:border-emerald-700/60'
                   : 'border-border hover:border-ink/30'
@@ -323,7 +323,7 @@ export const UnitDimensionsInput: React.FC<UnitDimensionsInputProps> = ({
                   <span
                     className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 transition-colors ${
                       focused
-                        ? 'bg-[#C8281E] text-white'
+                        ? 'bg-[#C8102E] text-white'
                         : valid
                         ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
                         : 'bg-page text-muted'
@@ -346,7 +346,7 @@ export const UnitDimensionsInput: React.FC<UnitDimensionsInputProps> = ({
                 )}
               </div>
 
-              <div className="flex items-center gap-1.5 rounded-md bg-page border border-border px-2.5 py-1.5 focus-within:border-[#C8281E] transition-colors">
+              <div className="flex items-center gap-1.5 rounded-md bg-page border border-border px-2.5 py-1.5 focus-within:border-[#C8102E] transition-colors">
                 <input
                   type="number"
                   inputMode="decimal"

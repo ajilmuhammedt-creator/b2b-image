@@ -18,11 +18,12 @@ import {
 } from 'lucide-react';
 
 export function AdminUsers() {
-  const { session, profile: currentAdmin } = useAuth();
+  const { session, profile: currentAdmin, loading: authLoading } = useAuth();
 
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [creditStats, setCreditStats] = useState<CreditStats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | UserStatus>('all');
@@ -47,7 +48,15 @@ export function AdminUsers() {
   };
 
   const fetchUsers = useCallback(async () => {
-    if (!session?.access_token) return;
+    if (!session?.access_token) {
+      if (!authLoading) {
+        setLoading(false);
+        setRefreshing(false);
+        setLoadError('Sign in again to load team members and credit counters.');
+      }
+      return;
+    }
+    setLoadError(null);
     try {
       const res = await fetch('/api/admin/users', {
         headers: {
@@ -65,15 +74,17 @@ export function AdminUsers() {
       setCreditStats(data.creditStats || null);
     } catch (err: any) {
       console.error('fetchUsers error:', err);
+      const msg = err.message || 'Failed to load user accounts';
+      setLoadError(msg);
       setNotification({
         type: 'error',
-        message: err.message || 'Failed to load user accounts',
+        message: msg,
       });
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [session?.access_token]);
+  }, [session?.access_token, authLoading]);
 
   useEffect(() => {
     fetchUsers();
@@ -297,6 +308,18 @@ export function AdminUsers() {
         )}
 
         {/* Notification Banner */}
+        {loadError && !loading && (
+          <div className="p-4 rounded-[16px] border border-[var(--color-primary)]/25 bg-[var(--color-blocked-bg)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[13px] text-[var(--color-blocked-text)]">
+            <div className="flex items-center gap-2.5">
+              <AlertCircle className="w-5 h-5 shrink-0" />
+              <span className="font-semibold">{loadError}</span>
+            </div>
+            <Button variant="secondary" size="sm" onClick={handleRefresh} icon={<RefreshCw className="w-4 h-4" />}>
+              Try again
+            </Button>
+          </div>
+        )}
+
         {notification && (
           <div
             className={`p-4 rounded-card border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm ${

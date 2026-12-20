@@ -119,9 +119,9 @@ export const StudioDeliveryFooter: React.FC<StudioDeliveryFooterProps> = ({
           )}
         </div>
 
-        {/* Primary Download ZIP Button */}
+        {/* Download ZIP Button (Soft Gold Secondary Highlight) */}
         <Button
-          variant="primary"
+          variant="accent"
           size="md"
           loading={isZipping}
           onClick={onDownloadZip}

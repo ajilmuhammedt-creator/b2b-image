@@ -64,14 +64,14 @@ export const ImageTile: React.FC<ImageTileProps> = ({
         }
       }}
       aria-label={`Slot ${slotNumber}: ${title} - ${status}`}
-      className={`group relative rounded-[14px] overflow-hidden bg-surface text-ink text-left transition-all duration-150 cursor-pointer flex flex-col select-none ${
+      className={`group relative rounded-[16px] overflow-hidden bg-[var(--color-surface)] text-[var(--color-text)] text-left transition-all duration-150 cursor-pointer flex flex-col select-none card-lift ${
         isSelected
-          ? 'border-2 border-ink shadow-[0_0_0_3px_#E4E6EB]'
-          : 'border-2 border-border hover:border-border-strong hover:shadow-xs'
+          ? 'border-2 border-[var(--color-sidebar)] shadow-[0_0_0_3px_var(--color-line)]'
+          : 'border border-[var(--color-line)] hover:border-[var(--color-line-strong)]'
       } ${className}`.trim()}
     >
       {/* Visual Square Preview Container */}
-      <div className="relative aspect-square w-full bg-surface border-b border-track overflow-hidden flex items-center justify-center">
+      <div className="relative aspect-square w-full bg-[var(--color-surface-alt)] border-b border-[var(--color-line)] overflow-hidden flex items-center justify-center">
         {/* Actual Image if available */}
         {imageUrl ? (
           <img
@@ -145,12 +145,12 @@ export const ImageTile: React.FC<ImageTileProps> = ({
         )}
       </div>
 
-      {/* Title & Slot Info Section - NEVER truncate slot title mid-word! */}
-      <div className="p-3 sm:p-3.5 flex flex-col gap-1">
-        <span className="text-xs font-semibold text-muted leading-tight">
+      {/* Title & Slot Info Section - full slot title visible without overlap or clipping */}
+      <div className="p-3.5 flex flex-col gap-1">
+        <span className="text-[12px] font-semibold text-[var(--color-text-muted)] leading-tight">
           Slot {slotNumber}
         </span>
-        <h4 className="text-sm font-bold text-ink leading-tight m-0 truncate" title={title}>
+        <h4 className="text-[14px] font-semibold text-[var(--color-text)] leading-snug m-0 line-clamp-2" title={title}>
           {title}
         </h4>
       </div>

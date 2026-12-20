@@ -376,7 +376,7 @@ export function Studio() {
     quality: 'medium',
     featureSize: '1024x1024',
     posterSize: '1024x1536',
-    accentColor: '#C8281E',
+    accentColor: '#C8102E',
     styleLock: true,
     background: 'white',
     amazonResolution: '2000x2000',

@@ -26,6 +26,7 @@ export function History() {
   const navigate = useNavigate();
   const [projects, setProjects] = useState<ProjectData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [platformFilter, setPlatformFilter] = useState<'all' | EcommercePlatform>('all');
   const [downloadingProjectId, setDownloadingProjectId] = useState<string | null>(null);
@@ -46,6 +47,7 @@ export function History() {
       return;
     }
     setLoading(true);
+    setLoadError(null);
 
     try {
       const data = await projectStorage.getProjects(user.id);
@@ -61,6 +63,7 @@ export function History() {
       setProjects(valid);
     } catch (err: any) {
       console.error('Error loading history:', err);
+      setLoadError(err?.message || 'Unable to load project history.');
     } finally {
       setLoading(false);
     }
@@ -313,9 +316,17 @@ export function History() {
 
               {/* Table Body */}
               {loading ? (
-                <div className="p-12 text-center text-xs text-muted flex items-center justify-center gap-2">
-                  <RefreshCw className="w-4 h-4 animate-spin" />
-                  <span>Loading project history...</span>
+                <div className="p-5 flex flex-col gap-3">
+                  {[1, 2, 3].map((i) => (
+                    <div key={i} className="h-14 rounded-[12px] bg-[var(--color-surface-alt)] animate-pulse" />
+                  ))}
+                </div>
+              ) : loadError ? (
+                <div className="p-10 text-center flex flex-col items-center justify-center gap-3">
+                  <span className="font-semibold text-[14px] text-[var(--color-blocked-text)]">{loadError}</span>
+                  <Button variant="secondary" size="md" onClick={loadProjects} icon={<RefreshCw className="w-4 h-4" />}>
+                    Try again
+                  </Button>
                 </div>
               ) : filteredProjects.length === 0 ? (
                 <div className="p-12 text-center flex flex-col items-center justify-center gap-3">

@@ -1,7 +1,7 @@
 import React, { forwardRef } from 'react';
 import { Loader2 } from 'lucide-react';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive';
+export type ButtonVariant = 'primary' | 'accent' | 'secondary' | 'dark' | 'ghost' | 'destructive';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -25,31 +25,29 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(({
   className = '',
   ...props
 }, ref) => {
-  // Base classes: 44px min touch target, Plus Jakarta Sans, rounded-button (12px)
   const baseClasses =
-    'inline-flex items-center justify-center font-bold tracking-tight rounded-button transition-all duration-150 focus-visible:outline-2 focus-visible:outline-ink focus-visible:outline-offset-2 disabled:opacity-50 disabled:cursor-not-allowed select-none active:scale-[0.98]';
+    'inline-flex items-center justify-center font-semibold tracking-tight rounded-button transition-all duration-150 focus-visible:outline-2 focus-visible:outline-[var(--color-primary)] focus-visible:outline-offset-2 disabled:opacity-50 disabled:cursor-not-allowed select-none cursor-pointer active:scale-[0.99]';
 
-  // Sizing: sizes ensure touch targets >= 44px where needed, sm has 36px with padding
+  // Ensure accessible tap targets (44px min for md/lg)
   const sizeClasses = {
-    sm: 'h-9 px-3 text-xs gap-1.5',
-    md: 'h-11 px-4 text-sm gap-2 min-h-[44px]',
-    lg: 'h-12 px-6 text-sm gap-2.5 min-h-[48px]',
+    sm: 'min-h-[36px] h-9 px-3 text-[13px] gap-1.5',
+    md: 'min-h-[44px] h-11 px-4 text-[14px] gap-2',
+    lg: 'min-h-[48px] h-12 px-6 text-[15px] gap-2.5',
   }[size];
 
-  // Variants according to 02-DESIGN-SYSTEM.md:
-  // Primary: #C8281E (Brand Red) - Single main action per screen
-  // Secondary: White surface with #D5D9E0 border & #14161B ink text
-  // Ghost: Transparent with #14161B ink text, hover #EEF0F3
-  // Destructive: Outlined with border-strong, hover text-brand and border-brand
   const variantClasses = {
     primary:
-      'bg-brand text-white hover:bg-brand-hover active:bg-[#8C1B15] shadow-xs border border-transparent',
+      'bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-hover)] shadow-xs border border-transparent',
+    accent:
+      'bg-[var(--color-accent)] text-[var(--color-accent-text)] hover:bg-[var(--color-accent-hover)] border border-transparent font-bold',
+    dark:
+      'bg-[var(--color-sidebar)] text-white hover:bg-[var(--color-sidebar-active)] border border-transparent',
     secondary:
-      'bg-surface text-ink border border-border-strong hover:bg-track active:bg-[#E5E8EC]',
+      'bg-[var(--color-surface)] text-[var(--color-text)] border border-[var(--color-line-strong)] hover:bg-[var(--color-surface-alt)]',
     ghost:
-      'bg-transparent text-ink hover:bg-track active:bg-[#E5E8EC]',
+      'bg-transparent text-[var(--color-text)] hover:bg-[var(--color-surface-alt)] border border-transparent',
     destructive:
-      'bg-surface text-ink border border-border-strong hover:border-brand hover:text-brand hover:bg-[#FDECEA]/40 active:bg-[#FDECEA]',
+      'bg-[var(--color-surface)] text-[var(--color-primary)] border border-[var(--color-line-strong)] hover:border-[var(--color-primary)] hover:bg-[var(--color-primary-tint)]',
   }[variant];
 
   const widthClass = fullWidth ? 'w-full' : '';
@@ -62,7 +60,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(({
       {...props}
     >
       {loading ? (
-        <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+        <Loader2 className="w-[18px] h-[18px] animate-spin shrink-0" aria-hidden="true" />
       ) : icon && iconPosition === 'left' ? (
         <span className="shrink-0 inline-flex items-center" aria-hidden="true">{icon}</span>
       ) : null}
@@ -75,4 +73,3 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(({
 });
 
 Button.displayName = 'Button';
-

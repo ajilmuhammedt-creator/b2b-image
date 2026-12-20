@@ -92,7 +92,7 @@ export const StudioBriefPanel: React.FC<StudioBriefPanelProps> = ({
   return (
     <aside
       aria-label="Brief"
-      className="w-full lg:w-[260px] xl:w-[270px] shrink-0 bg-surface border border-border rounded-card flex flex-col select-none shadow-2xs overflow-hidden"
+      className="w-full lg:w-[300px] shrink-0 bg-[var(--color-surface)] border border-[var(--color-line)] rounded-[16px] flex flex-col select-none shadow-2xs overflow-hidden"
     >
       {/* Header */}
       <div className="p-3.5 sm:p-4 border-b border-track flex items-center justify-between">

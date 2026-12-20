@@ -584,7 +584,7 @@ export const ProductSpecsModal: React.FC<ProductSpecsModalProps> = ({
                   type="checkbox"
                   checked={featurePointsVerified}
                   onChange={(e) => setFeaturePointsVerified(e.target.checked)}
-                  className="mt-0.5 w-4 h-4 rounded border-border accent-[#C8281E] cursor-pointer shrink-0"
+                  className="mt-0.5 w-4 h-4 rounded border-border accent-[#C8102E] cursor-pointer shrink-0"
                 />
                 <span className="text-xs font-semibold text-ink leading-snug">
                   I have verified all points for Slot 3 ({slot3Count}/4) and Slot 4 ({slot4Count}/4) match the catalogue before generating.

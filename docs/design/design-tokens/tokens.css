@@ -1,45 +1,112 @@
-/* Sanford AI Studio — app UI tokens (white & red). Not for packaging artwork. */
-/* Font is loaded at top of index.css / index.html */
+/* Sanford AI — B2B Image Studio Design Tokens (single source of truth) */
 
 :root {
-  /* brand */
-  --brand: #C8281E;          /* one primary action per screen; white text 5.6:1 */
-  --brand-hover: #A8201A;
-  --brand-tint: #FDECEA;
+  /* Core Palette */
+  --color-sidebar: #18181B;        /* charcoal: sidebar, dark buttons, headings */
+  --color-sidebar-active: #2A2A30; /* active nav item background */
+  --color-sidebar-text: #D4D4D8;   /* nav text */
+  --color-sidebar-muted: #A1A1AA;  /* section labels like STUDIOS */
+  --color-sidebar-line: #2E2E35;
 
-  /* ink */
-  --ink: #14161B;
-  --ink-2: #2B2F38;
-  --muted: #4A505E;
-  --subtle: #5F6675;
+  --color-primary: #C8102E;        /* Sanford crimson — ONLY for the main action on a screen */
+  --color-primary-hover: #9E0B23;
+  --color-primary-tint: #FDECEF;
 
-  /* surfaces */
-  --page: #F5F6F8;
-  --surface: #FFFFFF;
-  --track: #EEF0F3;
-  --border: #E4E6EB;
-  --border-strong: #D5D9E0;
+  --color-accent: #E9C46A;         /* soft gold — highlights, credits meter, secondary download button */
+  --color-accent-hover: #DFB54F;
+  --color-accent-text: #3B2A05;    /* text on gold */
 
-  /* status */
-  --ok-fg: #126C34;   --ok-bg: #E7F6EC;
-  --warn-fg: #7A4F00; --warn-bg: #FFF4D6;
-  --fail-fg: #FFFFFF; --fail-bg: #14161B;
+  --color-bg: #FAF7F4;             /* warm white page background */
+  --color-surface: #FFFFFF;        /* cards */
+  --color-surface-alt: #F7F3EF;    /* image preview areas */
+  --color-line: #ECE6E0;           /* card borders, dividers */
+  --color-line-strong: #DDD5CD;    /* input and secondary-button borders */
+  --color-text: #1C1917;
+  --color-text-muted: #5F5750;     /* secondary text — WCAG AA */
+  --color-logo-ai: #FF6B7F;        /* the "Ai" in the logo on the dark sidebar */
 
-  /* shape */
-  --r-field: 10px; --r-button: 12px; --r-card: 16px; --r-sheet: 20px;
+  /* Status Pills */
+  --color-ok-text: #067647;
+  --color-ok-bg: #E7F8EF;
+  --color-warn-text: #B54708;
+  --color-warn-bg: #FFF4E0;
+  --color-blocked-text: #C8102E;
+  --color-blocked-bg: #FDECEF;
+  --color-scheduled-text: #175CD3;
+  --color-scheduled-bg: #EAF2FF;
+  --color-draft-text: #44403C;
+  --color-draft-bg: #F3EEE9;
 
-  /* spacing */
-  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-6: 24px; --s-8: 32px;
+  /* Progress Bars */
+  --color-progress-done: #12B76A;
+  --color-progress-active: #F79009;
+  --color-progress-empty: var(--color-line);
 
-  /* type */
-  --font-ui: 'Plus Jakarta Sans', system-ui, sans-serif;
+  /* Legacy aliases mapped cleanly to single source of truth */
+  --brand: var(--color-primary);
+  --brand-hover: var(--color-primary-hover);
+  --brand-tint: var(--color-primary-tint);
+  --ink: var(--color-sidebar);
+  --ink-2: var(--color-text);
+  --muted: var(--color-text-muted);
+  --subtle: var(--color-text-muted);
+  --page: var(--color-bg);
+  --surface: var(--color-surface);
+  --track: var(--color-surface-alt);
+  --border: var(--color-line);
+  --border-strong: var(--color-line-strong);
+  --ok-fg: var(--color-ok-text);
+  --ok-bg: var(--color-ok-bg);
+  --warn-fg: var(--color-warn-text);
+  --warn-bg: var(--color-warn-bg);
+  --fail-fg: var(--color-blocked-text);
+  --fail-bg: var(--color-blocked-bg);
+
+  /* Shape */
+  --r-field: 12px;
+  --r-button: 12px;
+  --r-card: 16px;
+  --r-sheet: 20px;
+
+  /* Spacing (8px grid) */
+  --s-1: 8px;
+  --s-2: 16px;
+  --s-3: 24px;
+  --s-4: 32px;
+
+  /* Typography */
+  --font-heading: 'Sora', system-ui, -apple-system, sans-serif;
+  --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
   --font-ar: 'Noto Sans Arabic', sans-serif;
-  --fs-title: 28px; --fs-panel: 20px; --fs-section: 16px; --fs-body: 14px; --fs-caption: 12px;
+  --fs-title: 32px;
+  --fs-panel: 20px;
+  --fs-section: 18px;
+  --fs-body: 15px;
+  --fs-meta: 13px;
+  --fs-caption: 12px;
 
-  /* layout */
-  --sidebar-w: 232px; --topbar-h: 56px; --brief-w: 260px; --inspector-w: 320px;
+  /* Layout */
+  --sidebar-w: 240px;
+  --topbar-h: 64px;
+  --brief-w: 300px;
+  --inspector-w: 360px;
   --tap: 44px;
 }
 
-body { margin: 0; background: var(--page); color: var(--ink); font-family: var(--font-ui); font-size: var(--fs-body); }
-:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-body);
+  line-height: 1.45;
+}
+
+h1, h2, h3, .font-heading {
+  font-family: var(--font-heading);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}

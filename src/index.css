@@ -1,76 +1,130 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 @import "../docs/design/design-tokens/tokens.css";
 
 @theme {
-  --color-brand: #C8281E;
-  --color-brand-hover: #A8201A;
-  --color-brand-tint: #FDECEA;
+  --color-sidebar: #18181B;
+  --color-sidebar-active: #2A2A30;
+  --color-sidebar-text: #D4D4D8;
+  --color-sidebar-muted: #A1A1AA;
+  --color-sidebar-line: #2E2E35;
 
-  --color-ink: #14161B;
-  --color-ink-2: #2B2F38;
-  --color-ink-muted: #4A505E;
-  --color-ink-subtle: #5F6675;
+  --color-brand: #C8102E;
+  --color-brand-hover: #9E0B23;
+  --color-brand-tint: #FDECEF;
 
-  --color-muted: #4A505E;
-  --color-subtle: #5F6675;
+  --color-accent: #E9C46A;
+  --color-accent-hover: #DFB54F;
+  --color-accent-text: #3B2A05;
 
-  --color-page: #F5F6F8;
+  --color-logo-ai: #FF6B7F;
+
+  --color-ink: #18181B;
+  --color-ink-2: #1C1917;
+  --color-ink-muted: #5F5750;
+  --color-ink-subtle: #5F5750;
+
+  --color-muted: #5F5750;
+  --color-subtle: #5F5750;
+
+  --color-page: #FAF7F4;
+  --color-background: #FAF7F4;
   --color-surface: #FFFFFF;
-  --color-track: #EEF0F3;
-  --color-border: #E4E6EB;
-  --color-border-strong: #D5D9E0;
-  --color-line: #E4E6EB;
-  --color-line-strong: #D5D9E0;
+  --color-surface-alt: #F7F3EF;
+  --color-track: #F3EEE9;
+  --color-border: #ECE6E0;
+  --color-border-strong: #DDD5CD;
+  --color-line: #ECE6E0;
+  --color-line-strong: #DDD5CD;
 
-  --color-ok-fg: #126C34;
-  --color-ok-bg: #E7F6EC;
-  --color-warn-fg: #7A4F00;
-  --color-warn-bg: #FFF4D6;
-  --color-fail-fg: #FFFFFF;
-  --color-fail-bg: #14161B;
+  --color-ok-fg: #067647;
+  --color-ok-bg: #E7F8EF;
+  --color-warn-fg: #B54708;
+  --color-warn-bg: #FFF4E0;
+  --color-fail-fg: #C8102E;
+  --color-fail-bg: #FDECEF;
+  --color-err-fg: #C8102E;
+  --color-err-bg: #FDECEF;
+  --color-sched-fg: #175CD3;
+  --color-sched-bg: #EAF2FF;
+  --color-draft-fg: #44403C;
+  --color-draft-bg: #F3EEE9;
 
-  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  --font-ui: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --color-progress-done: #12B76A;
+  --color-progress-active: #F79009;
+
+  --font-heading: 'Sora', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
   --font-arabic: 'Noto Sans Arabic', sans-serif;
 
   --text-caption: 12px;
-  --text-caption--line-height: 16px;
-  --text-body: 14px;
-  --text-body--line-height: 20px;
-  --text-section: 16px;
-  --text-section--line-height: 22px;
+  --text-caption--line-height: 18px;
+  --text-meta: 13px;
+  --text-meta--line-height: 19px;
+  --text-body: 15px;
+  --text-body--line-height: 22px;
+  --text-section: 18px;
+  --text-section--line-height: 25px;
   --text-panel: 20px;
-  --text-panel--line-height: 26px;
-  --text-title: 28px;
-  --text-title--line-height: 34px;
+  --text-panel--line-height: 28px;
+  --text-title: 32px;
+  --text-title--line-height: 40px;
 
-  --radius-field: 10px;
+  --radius-field: 12px;
   --radius-button: 12px;
   --radius-card: 16px;
   --radius-sheet: 20px;
 
-  --spacing-sidebar: 232px;
-  --spacing-topbar: 56px;
-  --spacing-brief: 260px;
-  --spacing-inspector: 320px;
+  --spacing-sidebar: 240px;
+  --spacing-topbar: 64px;
+  --spacing-brief: 300px;
+  --spacing-inspector: 360px;
   --spacing-tap: 44px;
 }
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
-  * {
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  html,
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-ui);
+    font-size: 15px;
+    line-height: 1.45;
   }
 
-  /* Focus ring following design system: 2px solid var(--ink) */
+  h1,
+  h2,
+  h3,
+  .font-sora {
+    font-family: var(--font-heading);
+    letter-spacing: -0.02em;
+  }
+
+  * {
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  /* Focus ring: 2px Sanford crimson outline with offset */
   *:focus-visible {
-    outline: 2px solid var(--ink);
+    outline: 2px solid var(--color-primary);
     outline-offset: 2px;
   }
 
-  /* Sleek modern minimalist scrollbar */
+  /* Subtle warm scrollbar */
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
@@ -79,11 +133,15 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: rgba(20, 22, 27, 0.15);
+    background: rgba(24, 24, 27, 0.16);
     border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(20, 22, 27, 0.3);
+    background: rgba(24, 24, 27, 0.3);
   }
 }
 
+.card-lift:hover {
+  box-shadow: 0 4px 16px rgba(24, 24, 27, 0.06);
+  transform: translateY(-1px);
+}

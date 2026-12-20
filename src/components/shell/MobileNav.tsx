@@ -9,8 +9,8 @@ import {
   Package,
   BookOpen,
   Settings,
-  Shield,
-  Palette,
+  Megaphone,
+  Clock,
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -25,128 +25,120 @@ export const MobileNav: React.FC<MobileNavProps> = ({ workCount = 4 }) => {
   const isAdmin = profile?.role === 'admin';
 
   const navItemClass = ({ isActive }: { isActive: boolean }) =>
-    `flex-1 h-full flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors select-none ${
-      isActive ? 'text-ink font-bold' : 'text-muted hover:text-ink'
+    `flex-1 h-full flex flex-col items-center justify-center gap-1 text-[12px] font-medium transition-colors select-none ${
+      isActive ? 'text-[var(--color-primary)] font-semibold' : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
     }`;
 
   return (
     <>
-      {/* Fixed bottom navigation bar */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 h-16 bg-surface border-t border-border z-40 flex items-center justify-around px-2 shadow-lg select-none"
+        className="md:hidden fixed bottom-0 inset-x-0 h-16 bg-[var(--color-surface)] border-t border-[var(--color-line)] z-40 flex items-center justify-around px-2 shadow-lg select-none"
       >
         <NavLink to="/" end className={navItemClass}>
-          <Home className="w-5 h-5" />
+          <Home className="w-[18px] h-[18px]" />
           <span>Home</span>
         </NavLink>
 
         <NavLink to="/work" className={navItemClass}>
           <div className="relative">
-            <Inbox className="w-5 h-5" />
+            <Inbox className="w-[18px] h-[18px]" />
             {workCount > 0 && (
-              <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-ink" />
+              <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[var(--color-primary)]" />
             )}
           </div>
           <span>My work</span>
         </NavLink>
 
         <NavLink to="/calendar" className={navItemClass}>
-          <Calendar className="w-5 h-5" />
+          <Calendar className="w-[18px] h-[18px]" />
           <span>Calendar</span>
         </NavLink>
 
-        <NavLink to="/studio" className={navItemClass}>
-          <ShoppingCart className="w-5 h-5" />
-          <span>Studios</span>
+        <NavLink to="/studio" end className={navItemClass}>
+          <ShoppingCart className="w-[18px] h-[18px]" />
+          <span>Studio</span>
         </NavLink>
 
         <button
           type="button"
           onClick={() => setMoreOpen(!moreOpen)}
-          className={`flex-1 h-full flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors cursor-pointer ${
-            moreOpen ? 'text-ink font-bold' : 'text-muted hover:text-ink'
+          aria-label="More navigation"
+          className={`flex-1 h-full flex flex-col items-center justify-center gap-1 text-[12px] font-medium transition-colors cursor-pointer ${
+            moreOpen ? 'text-[var(--color-primary)] font-semibold' : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
           }`}
         >
-          <MoreHorizontal className="w-5 h-5" />
+          <MoreHorizontal className="w-[18px] h-[18px]" />
           <span>More</span>
         </button>
       </nav>
 
-      {/* "More" Slide-up sheet */}
       {moreOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="More navigation"
-          className="md:hidden fixed inset-0 z-50 flex flex-col justify-end"
-        >
-          {/* Backdrop */}
+        <div role="dialog" aria-modal="true" aria-label="More navigation" className="md:hidden fixed inset-0 z-50 flex flex-col justify-end">
           <div
-            className="fixed inset-0 bg-ink/40 backdrop-blur-xs animate-in fade-in duration-150"
+            className="fixed inset-0 bg-[var(--color-sidebar)]/40 backdrop-blur-xs"
             onClick={() => setMoreOpen(false)}
           />
-
-          {/* Panel */}
-          <div className="relative bg-surface rounded-t-sheet border-t border-border p-4 pb-20 shadow-2xl z-10 flex flex-col gap-2 animate-in slide-in-from-bottom duration-200">
-            <div className="flex items-center justify-between pb-3 border-b border-track">
-              <span className="text-sm font-extrabold text-ink">Navigation & Settings</span>
+          <div className="relative bg-[var(--color-surface)] rounded-t-[20px] border-t border-[var(--color-line)] p-4 pb-20 shadow-2xl z-10 flex flex-col gap-3">
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--color-line)]">
+              <span className="text-[15px] font-heading font-bold text-[var(--color-text)]">More</span>
               <button
                 type="button"
+                aria-label="Close menu"
                 onClick={() => setMoreOpen(false)}
-                className="text-muted hover:text-ink p-1 rounded-sm"
+                className="w-11 h-11 flex items-center justify-center text-[var(--color-text-muted)] hover:text-[var(--color-text)] rounded-full cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 pt-2">
+            <div className="grid grid-cols-2 gap-2">
+              <NavLink
+                to="/studio/social"
+                onClick={() => setMoreOpen(false)}
+                className="min-h-[44px] p-3 rounded-[12px] bg-[var(--color-bg)] border border-[var(--color-line)] flex items-center gap-2.5 text-[13px] font-semibold text-[var(--color-text)]"
+              >
+                <Megaphone className="w-[18px] h-[18px] text-[var(--color-text-muted)]" />
+                <span>Social media</span>
+              </NavLink>
+
               <NavLink
                 to="/products"
                 onClick={() => setMoreOpen(false)}
-                className="p-3 rounded-field bg-page border border-border flex items-center gap-2.5 text-xs font-bold text-ink"
+                className="min-h-[44px] p-3 rounded-[12px] bg-[var(--color-bg)] border border-[var(--color-line)] flex items-center gap-2.5 text-[13px] font-semibold text-[var(--color-text)]"
               >
-                <Package className="w-4 h-4 text-muted" />
+                <Package className="w-[18px] h-[18px] text-[var(--color-text-muted)]" />
                 <span>Products</span>
               </NavLink>
 
               <NavLink
                 to="/library/brand"
                 onClick={() => setMoreOpen(false)}
-                className="p-3 rounded-field bg-page border border-border flex items-center gap-2.5 text-xs font-bold text-ink"
+                className="min-h-[44px] p-3 rounded-[12px] bg-[var(--color-bg)] border border-[var(--color-line)] flex items-center gap-2.5 text-[13px] font-semibold text-[var(--color-text)]"
               >
-                <BookOpen className="w-4 h-4 text-muted" />
-                <span>Brand Kit</span>
+                <BookOpen className="w-[18px] h-[18px] text-[var(--color-text-muted)]" />
+                <span>Brand library</span>
+              </NavLink>
+
+              <NavLink
+                to="/history"
+                onClick={() => setMoreOpen(false)}
+                className="min-h-[44px] p-3 rounded-[12px] bg-[var(--color-bg)] border border-[var(--color-line)] flex items-center gap-2.5 text-[13px] font-semibold text-[var(--color-text)]"
+              >
+                <Clock className="w-[18px] h-[18px] text-[var(--color-text-muted)]" />
+                <span>History</span>
               </NavLink>
 
               {isAdmin && (
                 <NavLink
                   to="/admin/users"
                   onClick={() => setMoreOpen(false)}
-                  className="p-3 rounded-field bg-page border border-border flex items-center gap-2.5 text-xs font-bold text-ink"
+                  className="min-h-[44px] p-3 rounded-[12px] bg-[var(--color-bg)] border border-[var(--color-line)] flex items-center gap-2.5 text-[13px] font-semibold text-[var(--color-text)] col-span-2"
                 >
-                  <Shield className="w-4 h-4 text-muted" />
-                  <span>Admin Access</span>
+                  <Settings className="w-[18px] h-[18px] text-[var(--color-text-muted)]" />
+                  <span>Settings</span>
                 </NavLink>
               )}
-
-              <NavLink
-                to="/dev/components"
-                onClick={() => setMoreOpen(false)}
-                className="p-3 rounded-field bg-page border border-border flex items-center gap-2.5 text-xs font-bold text-ink"
-              >
-                <Palette className="w-4 h-4 text-muted" />
-                <span>Component Kit</span>
-              </NavLink>
-
-              <NavLink
-                to="/history"
-                onClick={() => setMoreOpen(false)}
-                className="p-3 rounded-field bg-page border border-border flex items-center gap-2.5 text-xs font-bold text-ink col-span-2"
-              >
-                <Settings className="w-4 h-4 text-muted" />
-                <span>Project History</span>
-              </NavLink>
             </div>
           </div>
         </div>
@@ -154,4 +146,3 @@ export const MobileNav: React.FC<MobileNavProps> = ({ workCount = 4 }) => {
     </>
   );
 };
-

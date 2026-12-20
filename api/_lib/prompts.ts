@@ -1372,3 +1372,111 @@ OUTPUT:
 Generate exactly ONE clean, high-resolution Noon UAE A+ Content banner.`;
 }
 
+export function buildSocialPosterPrompt(params: {
+  productName: string;
+  modelNumber?: string;
+  brand?: string;
+  socialPlatform: 'meta' | 'youtube' | 'tiktok';
+  formatName: string;
+  aspectRatio: string;
+  dimensionsLabel: string;
+  headline: string;
+  supportingLine: string;
+  cta: string;
+  variantConcept: 'hero_benefit' | 'lifestyle' | 'feature_spotlight';
+  fullFeatures: string[];
+  colors?: string;
+  lang?: 'en' | 'ar' | 'dual';
+}): string {
+  const {
+    productName,
+    modelNumber = '',
+    socialPlatform,
+    formatName,
+    aspectRatio,
+    dimensionsLabel,
+    headline,
+    supportingLine,
+    cta,
+    variantConcept,
+    fullFeatures = [],
+    colors = '',
+    lang = 'en',
+  } = params;
+
+  const isArabic = lang === 'ar';
+  const isDual = lang === 'dual';
+  const isVertical = aspectRatio === '9:16';
+  const isLandscape = aspectRatio === '16:9' || aspectRatio === '1.91:1';
+  const topSpecs = fullFeatures.map((f) => String(f || '').trim()).filter(Boolean).slice(0, 3);
+
+  const platformName =
+    socialPlatform === 'meta'
+      ? 'Meta (Instagram / Facebook / WhatsApp)'
+      : socialPlatform === 'youtube'
+      ? 'YouTube'
+      : 'TikTok';
+
+  const safeZoneRule = isVertical
+    ? `- 9:16 MOBILE SAFE-ZONE MANDATE (CRITICAL):
+  * Keep ALL text, headlines, callouts, and CTA buttons inside the central safe band.
+  * Leave the TOP 14% completely clear of text (platform profile bar / handle overlay).
+  * Leave the BOTTOM 22% completely clear of text (captions, audio bar, reply bar, action buttons).`
+    : isLandscape
+    ? `- LANDSCAPE SAFE-ZONE MANDATE:
+  * Balanced left-right split layout (product hero on one side, bold headline + CTA on the other).
+  * Generous 8% margins on all edges; text must stay razor-sharp even at small mobile thumbnail sizes.`
+    : `- FEED SAFE-ZONE MANDATE:
+  * Generous 7% outer margins on all sides so nothing clips across feed previews or carousels.`;
+
+  const conceptDirective =
+    variantConcept === 'hero_benefit'
+      ? `POSTER CONCEPT 1 — HERO BENEFIT POSTER:
+- Dramatic commercial studio hero shot with the product large, crisp, and center-staged.
+- Rich moody lighting with a subtle Sanford crimson-red accent glow or clean architectural plinth.
+- Clear visual hierarchy: punchy headline, concise supporting line, 1 bold CTA pill button.`
+      : variantConcept === 'lifestyle'
+      ? `POSTER CONCEPT 2 — LIFESTYLE IN-USE POSTER:
+- Authentic, bright contemporary setting matched to the product category (modern kitchen, living room, vanity, or outdoor evening scene).
+- Product actively positioned in natural context with realistic depth-of-field background blur.
+- Clean gradient scrim behind the text area so every word has effortless contrast.`
+      : `POSTER CONCEPT 3 — FEATURE SPOTLIGHT POSTER:
+- Bold high-contrast social ad design highlighting up to 3 verified catalogue features as crisp circular red icon badges (#E52414):
+${topSpecs.length > 0 ? topSpecs.map((s, i) => `  ${i + 1}. ${s}`).join('\n') : '  (Highlight verified key feature from headline/supporting line only)'}
+- Clean product hero positioned sharply beside the badges with one bold CTA pill.`;
+
+  const langDirective = isArabic
+    ? `LANGUAGE & RTL MANDATE (ARABIC):
+- Render all headline, supporting line, and CTA text in clean, natural Arabic (Right-to-Left layout).
+- Use a modern geometric Arabic sans-serif typeface (Cairo / Neo Sans Arabic style).`
+    : isDual
+    ? `LANGUAGE MANDATE (DUAL ENGLISH + ARABIC):
+- Display the English copy strictly in "Sharp Sans" font alongside a short, accurate Arabic translation in a clean modern geometric Arabic sans-serif (Cairo / Neo Sans Arabic style). Keep spacing airy and uncluttered.`
+    : `LANGUAGE & FONT MANDATE (ENGLISH — SHARP SANS ONLY):
+- Render ALL text strictly in the "Sharp Sans" font family ONLY ("Sharp Sans Bold" for headline & CTA, "Sharp Sans Medium" / "Sharp Sans Regular" for supporting line & feature badges). ZERO fallback to Arial, Helvetica, Roboto, or generic sans-serif fonts.`;
+
+  return `Create ONE high-converting social media promotional poster for ${platformName} — ${formatName} (${aspectRatio}, target ${dimensionsLabel}).
+
+PRODUCT REFERENCE:
+- Product: ${productName}
+${modelNumber ? `- Do NOT print model code "${modelNumber}" as graphical text overlay; show only the logo physically molded on the product.` : '- Do NOT print any model code or brand text header overlay; keep only the factory logo physically molded on the product.'}
+${colors ? `- Colours on reference: ${colors}` : ''}
+- Verified Specs: ${topSpecs.join('; ') || 'Use headline & supporting line only'}
+
+${PRODUCT_ACCURACY_BLOCK}
+
+${conceptDirective}
+
+${safeZoneRule}
+
+COPY TO RENDER (VERBATIM — DO NOT INVENT EXTRA CLAIMS, PRICES, OR DISCOUNTS):
+- Headline: "${headline.trim()}"
+${supportingLine.trim() ? `- Supporting line: "${supportingLine.trim()}"` : ''}
+${cta.trim() ? `- CTA pill button (Sanford Red #E52414 with white text): "${cta.trim()}"` : ''}
+
+${langDirective}
+
+OUTPUT:
+Generate exactly ONE polished, cohesive social media poster tailored to ${aspectRatio} (${dimensionsLabel}). No watermarks, no outer frames, no mockup phone UI, no placeholder boxes.`;
+}
+

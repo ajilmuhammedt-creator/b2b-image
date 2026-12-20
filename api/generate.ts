@@ -4,6 +4,7 @@ import { requireUser } from './_lib/requireUser.js';
 import {
   buildFeaturePrompt,
   buildPosterPrompt,
+  buildSocialPosterPrompt,
   buildSanfordSlotPrompt,
   buildAmazonSlotPrompt,
   buildAmazonAPlusPrompt,
@@ -125,9 +126,10 @@ export default async function handler(req: any, res: any) {
 
     // 4. Slot 5 (Available Colour Models) verification: only generate colors slide if product has multiple colors
     // (Single-color products may use theme 'feature_highlight_extra' instead!)
+    const isSocialPoster = kind === 'social_poster';
     const colorItems = String(colors || '').split(/[,;/]+/).map((s) => s.trim()).filter(Boolean);
     const isExtraHighlightSlot5 = sanfordSlot?.theme === 'feature_highlight_extra';
-    if (!isExtraHighlightSlot5 && (slot === 5 || sanfordSlot?.theme === 'colors') && colorItems.length <= 1) {
+    if (!isSocialPoster && !isExtraHighlightSlot5 && (slot === 5 || sanfordSlot?.theme === 'colors') && colorItems.length <= 1) {
       return res.status(400).json({
         id: generationId,
         error: 'Slot 5 (Available Colour Models) cannot be generated because this product has only one colour or no colour options. Switch Single-color Slot 5 to "Highlight" to generate a close-up highlight instead.',
@@ -137,6 +139,7 @@ export default async function handler(req: any, res: any) {
     // 4b. Slot 6 (Unit Dimension & Warranty) verification: require manual Width, Depth, and Height
     if (
       kind !== 'poster' &&
+      !isSocialPoster &&
       (platform === 'shopify' || platform === 'amazon' || !platform) &&
       (slot === 6 || sanfordSlot?.theme === 'size_warranty')
     ) {
@@ -196,9 +199,16 @@ export default async function handler(req: any, res: any) {
     // 2. Build the exact prompt based on kind
     const selectedModel = settings.model || 'gpt-image-2.5-sunburst';
     const selectedQuality = settings.quality || 'medium';
-    const selectedSize = kind === 'poster'
-      ? (settings.posterSize || '1024x1536')
-      : (settings.featureSize || '1024x1024');
+    const socialAspectRatio = body?.aspectRatio || '4:5';
+    const selectedSize = isSocialPoster
+      ? socialAspectRatio === '16:9' || socialAspectRatio === '1.91:1'
+        ? '1536x1024'
+        : socialAspectRatio === '1:1'
+          ? '1024x1024'
+          : '1024x1536'
+      : kind === 'poster'
+        ? (settings.posterSize || '1024x1536')
+        : (settings.featureSize || '1024x1024');
 
     const dedupFeatures = (list: unknown[]): string[] => {
       const seen = new Set<string>();
@@ -282,7 +292,37 @@ export default async function handler(req: any, res: any) {
     }
 
     let prompt = '';
-    if (kind === 'poster') {
+    if (isSocialPoster) {
+      const socialPlatformRaw = String(body?.socialPlatform || 'meta').toLowerCase();
+      const resolvedSocialPlatform: 'meta' | 'youtube' | 'tiktok' =
+        socialPlatformRaw === 'youtube'
+          ? 'youtube'
+          : socialPlatformRaw === 'tiktok'
+            ? 'tiktok'
+            : 'meta';
+      const resolvedConcept: 'hero_benefit' | 'lifestyle' | 'feature_spotlight' =
+        body?.variantConcept === 'lifestyle'
+          ? 'lifestyle'
+          : body?.variantConcept === 'feature_spotlight'
+            ? 'feature_spotlight'
+            : 'hero_benefit';
+      prompt = buildSocialPosterPrompt({
+        productName,
+        modelNumber,
+        brand,
+        socialPlatform: resolvedSocialPlatform,
+        formatName: body?.formatName || 'Social Post',
+        aspectRatio: socialAspectRatio,
+        dimensionsLabel: body?.dimensionsLabel || '1080 × 1350 px',
+        headline: body?.headline || productName,
+        supportingLine: body?.supportingLine || tagline || uniqueFullFeatures.slice(0, 2).join(' · '),
+        cta: body?.cta || 'Shop at Sanford Stores & Online',
+        variantConcept: resolvedConcept,
+        fullFeatures: uniqueFullFeatures,
+        colors,
+        lang: lang === 'ar' ? 'ar' : lang === 'dual' ? 'dual' : 'en',
+      });
+    } else if (kind === 'poster') {
       prompt = buildPosterPrompt({
         productName,
         fullFeatures: uniqueFullFeatures,
@@ -403,12 +443,15 @@ export default async function handler(req: any, res: any) {
 
     // 3c. Strict Typography Compliance Lock — enforce "Sharp Sans" for EVERY letter rendered in any text-bearing image
     const isZeroTextSlot =
-      (kind !== 'poster' && (resolvedTheme === 'hero' || slot === 1) && platform !== 'amazon_aplus' && platform !== 'noon_aplus') ||
-      (platform === 'amazon' && (slot === 2 || resolvedTheme === 'lifestyle')) ||
-      platform === 'noon';
-    const isArabicNoonAPlus = platform === 'noon_aplus' && (lang === 'ar' || sanfordSlot?.noonLanguage === 'ar');
+      !isSocialPoster &&
+      (((kind !== 'poster' && (resolvedTheme === 'hero' || slot === 1) && platform !== 'amazon_aplus' && platform !== 'noon_aplus') ||
+        (platform === 'amazon' && (slot === 2 || resolvedTheme === 'lifestyle')) ||
+        platform === 'noon'));
+    const isArabicOnly =
+      (platform === 'noon_aplus' && (lang === 'ar' || sanfordSlot?.noonLanguage === 'ar')) ||
+      (isSocialPoster && lang === 'ar');
 
-    if (!isZeroTextSlot && !isArabicNoonAPlus) {
+    if (!isZeroTextSlot && !isArabicOnly) {
       prompt += `\n\n${SHOPIFY_TYPOGRAPHY_COMPLIANCE_BLOCK}\nFINAL SHARP SANS FONT VERIFICATION (ALL LETTERS & DIGITS): Every single letter, word, number, symbol, and unit rendered anywhere on this generated image—including headings, subheadings, red banners, circular callouts, feature points, badges, annotations, labels, warranty ribbons, dimension numbers, and user-requested edits—MUST render strictly in the "Sharp Sans" font family ONLY. ZERO substitution or fallback to Arial, Helvetica, Roboto, Inter, Open Sans, or any generic sans-serif font is allowed.`;
     }
 
